@@ -11,7 +11,7 @@
  * "panel" (1920x720, the whole instrument cluster, drawn over BMW's own gauges).
  * config.statusName names it on the status row ("HUD", "Cluster").
  * Which layout: with the "byMode" setting on and the car's drive mode known (FES
- * statusFESVehicleDynamicSwitchHMI), the "inComfort" / "inSport" / "inEco" setting; otherwise "hudLayout".
+ * statusFESVehicleDynamicSwitchHMI), the mode's own setting (IN_KEYS, modeKeys); otherwise "hudLayout".
  * The layout name "off" draws nothing, so BMW's own HUD or cluster shows (and the other app can have the
  * shared scene: cluster-render never shows the HUD and the cluster panel at once). The two apps tell each other
  * what they show (screen.js): when the driver gives the screen to the other one (page.js asks first), this one
@@ -451,7 +451,7 @@ const SETUP = {
     // the car reports only that an Individual setup is on, not what each part is set to (no signal found yet)
     individual: { engine: 'INDIVIDUAL', chassis: 'INDIVIDUAL', steering: 'INDIVIDUAL', gearbox: 'INDIVIDUAL' },
 };
-const SETUP_LEVEL = { EFFICIENT: 1, COMFORT: 1, SPORT: 2, 'SPORT PLUS': 3, INDIVIDUAL: 0 };
+const SETUP_LEVEL = { EFFICIENT: 1, COMFORT: 1, HYBRID: 1, ELECTRIC: 1, SPORT: 2, 'SPORT PLUS': 3, XTRABOOST: 3, INDIVIDUAL: 0 };
 
 function driveModeOf(raw) {
     // plug-in hybrids: Sport and Sport Plus are Sport; Hybrid, Electric and Battery Control count as Comfort, except
@@ -1241,11 +1241,14 @@ class HudApp {
         return this.setting('hudLayout');
     }
     /** The settings that name the theme for what the car does now, the closest first: plugged in, then the mode, then the
-     *  mode it falls back on (Battery Control on Hybrid, Hybrid and Electric on Comfort, Sport Plus on Sport). */
+     *  mode it falls back on (Electric and Battery Control on Hybrid, Sport Plus on Sport). A plug-in hybrid has no Comfort: its everyday
+     *  mode is Hybrid, which takes Adaptive too. */
     modeKeys() {
         const keys = this.ev.charging ? ['inCharge'] : [];
-        if (this.driveMode === 'comfort' && this.drivePhev) keys.push(PHEV_KEY[this.drivePhev]);
-        if (this.drivePhev === 'battery') keys.push('inHybrid');
+        if (this.driveMode === 'comfort' && !this.ev.none) {
+            if (this.drivePhev && this.drivePhev !== 'hybrid') keys.push(PHEV_KEY[this.drivePhev]);
+            return keys.concat('inHybrid');
+        }
         if (this.driveMode === 'sport' && this.driveVariant === 'plus') keys.push('inSportPlus');
         if (MODE_KEY[this.driveMode]) keys.push(MODE_KEY[this.driveMode]);
         return keys;
@@ -1368,7 +1371,7 @@ class HudApp {
         if (this.problem) return this.label + ': ' + this.problem;
         const byMode = this.setting('byMode') === true;
         const mode = byMode ? (this.driveRaw ? ' (drive mode not recognised: the car sends ' + this.driveRaw + ')'
-            : this.driveMode ? ' (' + MODE_NAME[this.driveMode] + ')' : ' (drive mode not seen yet)') : '';
+            : this.driveMode ? ' (' + this.ev.token('mode') + ')' : ' (drive mode not seen yet)') : '';
         const what = this.target === 'panel' ? 'cluster' : 'HUD';
         if (this.activeName === 'off' && this.vehHeld) return this.label + ' paused: the car is off or switching on / off (vehicle state ' + this.vstate.text() + '); it comes back when the car is on';
         if (this.activeName === 'off' && this.claimBy) return this.label + ' off: ' + this.claimBy.charAt(0).toUpperCase() + this.claimBy.slice(1) + ' has the HUD; it comes back when that app lets go';
@@ -1486,10 +1489,10 @@ class HudApp {
     demoPlaying() { return this.demo.playing(); }
     /** ms of the show left, 0 when it doesn't play. */
     demoLeft() { return this.demo.left(); }
-    /** With "Change with the drive mode" on: Comfort then Sport, leaving out one whose layout is off (it would show nothing). */
+    /** With "Change with the drive mode" on: Hybrid (Comfort on another car) then Sport, leaving out one whose layout is off (it would show nothing). */
     _demoModes() {
         if (this.setting('byMode') !== true) return [];
-        return ['comfort', 'sport'].filter((m) => { const v = this.setting(MODE_KEY[m]); return v && v !== 'off'; });
+        return ['comfort', 'sport'].filter((m) => { const v = this.setting(m === 'comfort' && !this.ev.none ? 'inHybrid' : MODE_KEY[m]); return v && v !== 'off'; });
     }
     /** The show's hooks (demo_script.js): the drive's own shift grade, G-meter and peak boost are put aside while it plays. */
     _demoHooks() {
@@ -1768,7 +1771,10 @@ class HudApp {
     _setup() {
         if (!this.driveMode) return null;
         if (this.driveVariant === 'individual') return SETUP.individual;
-        return SETUP[this.driveMode === 'sport' && this.driveVariant === 'plus' ? 'sportplus' : this.driveMode];
+        const s = SETUP[this.driveMode === 'sport' && this.driveVariant === 'plus' ? 'sportplus' : this.driveMode];
+        // a plug-in hybrid's own names for its drive (XtraBoost is what BMW calls its strongest Sport)
+        const own = this.ev.none ? null : this.driveMode === 'comfort' ? (this.drivePhev === 'electric' ? 'ELECTRIC' : 'HYBRID') : s === SETUP.sportplus ? 'XTRABOOST' : null;
+        return own ? Object.assign({}, s, { engine: own }) : s;
     }
 
     /** {{token}} -> display text. */
@@ -1881,9 +1887,12 @@ class HudApp {
                 const d = this.car.data();
                 return (d.stage === 'D' || (!d.stage && isNum(d.gear))) && isNum(d.gear) && d.gear > 0 ? String(d.gear) : '';
             }
+            case 'modeS': return this._token('mode').replace('BATTERY CONTROL', 'BATTERY');      // for a narrow place
             case 'mode': {
                 if (!this.driveMode) return '';
+                if (this.driveMode === 'sport' && this.driveVariant === 'plus' && !this.ev.none) return 'XTRABOOST';
                 if (this.driveVariant === 'adaptive') return 'ADAPTIVE';
+                if (this.driveMode === 'comfort' && !this.ev.none) return { electric: 'ELECTRIC', battery: 'BATTERY CONTROL' }[this.drivePhev] || 'HYBRID';
                 const base = this.driveMode === 'sport' ? 'SPORT' : this.driveMode === 'eco' ? 'ECO PRO' : 'COMFORT';
                 return base + (this.driveVariant === 'plus' ? ' PLUS' : this.driveVariant === 'individual' ? ' INDIVIDUAL' : '');
             }

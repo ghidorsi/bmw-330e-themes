@@ -174,11 +174,11 @@ class Ev {
             case 'boost': { const v = h._token('boost'); return v === '--' ? v : v + ' ' + lang.unit(h._token('u:pressure')); }
             case 'coolant': { const v = h._token('coolant'); return v === '--' ? v : v + ' ' + h._token('u:temp'); }
             case 'mode': {                  // BMW's own names, as its buttons and menu have them
-                if (h.driveMode === 'sport') return h.driveVariant === 'plus' ? 'Sport Plus' : h._token('L:sport');
+                if (h.driveMode === 'sport') return h.driveVariant === 'plus' ? (this.none ? 'Sport Plus' : 'XtraBoost') : h._token('L:sport');
                 if (h.driveMode === 'eco') return 'Eco Pro';
                 if (h.drivePhev === 'battery') return 'Battery Control';
                 if (h.drivePhev) return h._token('L:' + h.drivePhev);
-                return h.driveVariant === 'adaptive' ? 'Adaptive' : h.driveMode || this.none ? 'Comfort' : h._token('L:hybrid');
+                return h.driveVariant === 'adaptive' ? 'Adaptive' : this.none ? 'Comfort' : h._token('L:hybrid');
             }
             case 'kw': { const v = this.kwF; return isNum(v) ? String(Math.round(v) || 0) : '--'; }
             case 'motor': return this._pw(isNum(this.kwF) ? Math.max(0, this.kwF) : null) + ' ' + this._unit();

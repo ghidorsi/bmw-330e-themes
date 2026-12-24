@@ -7,7 +7,7 @@ Newest first. Dates are when the build was pushed.
 - **PHEV Cluster 0.1.0, PHEV HUD 0.1.0:** the first version as apps of their own, forked from bimmer-lab's Cluster Themes 0.19.11 and HUD Widgets 0.15.10. They have new app ids (`phev_cluster`, `phev_hud`) and icons, so they install next to the originals. Not yet tested on a car.
 - **Themes for plug-in hybrids:** the eDrive theme and twenty more for the cluster, each with Electric, Hybrid, Sport and Charging screens, and matching HUD layouts. Portuguese by default, with English and Spanish. The holiday editions were removed.
 - **Car setting:** 330e, 530e, X3 30e; 545e, 745e; X5 45e; or Not a hybrid. It sets the scale of the power gauges. Without a hybrid battery, total power is the engine's.
-- **Eight drive modes, in both apps:** Comfort, Hybrid, Electric, Sport, Sport Plus, Eco Pro, Battery Control and Charging can each have a theme or layout. Tap a mode, then a picture.
+- **Every drive mode, in both apps:** Hybrid, Electric, Battery Control, Sport, XtraBoost, Eco Pro and Charging on a plug-in hybrid, and Comfort, Sport, Sport Plus and Eco Pro on other cars, can each have a theme or layout. A hybrid has no Comfort, and its Sport Plus signal is shown as XtraBoost. Tap a mode, then a picture.
 - **The apps' own pages:** the themes and layouts are in pages with arrows, long lists open in columns, and names with accents show correctly.
 
 The entries below are bimmer-lab's, from before the fork.

@@ -146,9 +146,9 @@ More themes are on the way.
 ## Off and drive modes
 
 - **Off (BMW's own cluster):** pick it as the theme and the app draws nothing, so BMW's cluster comes back.
-- **Change with the drive mode** (on by default): the cluster follows the car's drive mode, with a theme for each: Comfort, Hybrid, Electric, Sport, Sport Plus, Eco Pro, Battery Control and Charging. On the Themes tab, tap a mode and then a picture; tap the mode again for the full list. Until the car reports a mode, the plain theme setting is used.
+- **Change with the drive mode** (on by default): the cluster follows the car's drive mode, with a theme for each: Hybrid, Electric, Battery Control, Sport, XtraBoost, Eco Pro and Charging on a plug-in hybrid. On the Themes tab, tap a mode and then a picture; tap the mode again for the full list. Until the car reports a mode, the plain theme setting is used.
 - **M cars:** Efficient, Sport and Sport+ from M Setup switch the theme too.
-- **Modes without a theme of their own:** Hybrid and Electric start on "Same as Comfort", Sport Plus on "Same as Sport", Battery Control on "Same as Hybrid" and Charging on "Same as the mode". Adaptive counts as Comfort, and Hybrid Eco Pro as Eco Pro. With Settings, Car on Not a hybrid, the hybrid's own modes are left out.
+- **Modes without a theme of their own:** Electric and Battery Control start on "Same as Hybrid", XtraBoost on "Same as Sport" and Charging on "Same as the mode". Adaptive counts as Hybrid, and Hybrid Eco Pro as Eco Pro. With Settings, Car on Not a hybrid, the modes are Comfort (and Adaptive), Sport, Sport Plus ("Same as Sport") and Eco Pro.
 - **With PHEV HUD:** on cluster-render 0.5.1 and newer, a cluster theme and a HUD layout show at the same time. On older cluster-render they share one screen slot and take turns: pick a theme while the HUD is on and the page asks whether to turn PHEV HUD off, and it asks the same the other way round.
 
 ## Settings

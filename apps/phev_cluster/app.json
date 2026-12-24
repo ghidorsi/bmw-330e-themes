@@ -277,7 +277,7 @@
     },
     {
       "key": "inComfort",
-      "label": "In Comfort",
+      "label": "In Comfort (not a hybrid)",
       "type": "choice",
       "default": "e330",
       "options": [
@@ -427,12 +427,8 @@
       "key": "inHybrid",
       "label": "In Hybrid",
       "type": "choice",
-      "default": "same",
+      "default": "e330",
       "options": [
-        [
-          "same",
-          "Same as Comfort"
-        ],
         [
           "off",
           "Off (BMW's own cluster)"
@@ -583,7 +579,7 @@
       "options": [
         [
           "same",
-          "Same as Comfort"
+          "Same as Hybrid"
         ],
         [
           "off",
@@ -877,7 +873,7 @@
     },
     {
       "key": "inSportPlus",
-      "label": "In Sport Plus",
+      "label": "In Sport Plus (XtraBoost on a hybrid)",
       "type": "choice",
       "default": "same",
       "options": [

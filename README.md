@@ -70,18 +70,21 @@ The road and the car are drawings. Nothing around the car is measured, so no dri
 
 Each mode can have its own theme on the cluster, and its own layout on the HUD. You set them in the two apps separately.
 
+On a plug-in hybrid:
+
 | Mode | Until you choose a theme for it |
 | --- | --- |
-| Comfort (and Adaptive) | eDrive |
-| Hybrid | Same as Comfort |
-| Electric | Same as Comfort |
-| Sport | eDrive |
-| Sport Plus | Same as Sport |
-| Eco Pro (and Hybrid Eco Pro) | eDrive |
+| Hybrid (and Adaptive) | eDrive |
+| Electric | Same as Hybrid |
 | Battery Control | Same as Hybrid |
+| Sport | eDrive |
+| XtraBoost (the car's Sport Plus signal) | Same as Sport |
+| Eco Pro (Hybrid Eco Pro) | eDrive |
 | Charging (plugged in, in P) | Same as the mode |
 
-Even with one theme everywhere, the hybrid themes redraw themselves for Electric, Hybrid, Sport and Charging. Sport Plus uses the Sport screen, and Eco Pro and Battery Control use the Hybrid screen, each with its own name shown in most themes. With **Not a hybrid**, only Comfort, Sport, Sport Plus and Eco Pro are listed.
+There is no Comfort on a hybrid: Hybrid is the everyday mode. With **Not a hybrid** set, the modes are Comfort (and Adaptive), Sport, Sport Plus and Eco Pro.
+
+Even with one theme everywhere, the hybrid themes redraw themselves for Electric, Hybrid, Sport and Charging. XtraBoost uses the Sport screen, and Eco Pro and Battery Control use the Hybrid screen, each with its own name shown in most themes.
 
 ## Head-up display
 

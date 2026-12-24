@@ -937,7 +937,7 @@
       "y": 342,
       "w": 230,
       "h": 45,
-      "text": "{{mode}}",
+      "text": "{{modeS}}",
       "font": "b_val",
       "color": "fg",
       "align": "right",

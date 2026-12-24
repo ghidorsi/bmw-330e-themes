@@ -35,9 +35,11 @@ const C = {
 const RAIL = { x: 16, y: 54, w: 252, h: 66, gap: 8 };
 const RAIL7 = { x: 16, y: 54, w: 252, h: 58, gap: 6 };     // seven tabs or more: a little shorter, so they fit
 const CX = 300, CR = 1584, CW = CR - CX;
-// the drive modes that can have a theme of their own: key, name, what "Same" goes by (hud.js modeKeys), hybrids only
-const MODES = [['inComfort', 'Comfort'], ['inHybrid', 'Hybrid', 'inComfort', true], ['inElectric', 'Electric', 'inComfort', true], ['inSport', 'Sport'],
-    ['inSportPlus', 'Sport Plus', 'inSport'], ['inEco', 'Eco Pro'], ['inBattery', 'Battery Control', 'inHybrid', true], ['inCharge', 'Charging', 'inHybrid', true]];
+// the drive modes that can have a theme of their own: key, name, what "Same" goes by (hud.js modeKeys), and true: a
+// plug-in hybrid's only, false: another car's only (a hybrid has no Comfort); last, a hybrid's own name for it
+const MODES = [['inComfort', 'Comfort', null, false], ['inHybrid', 'Hybrid', null, true], ['inElectric', 'Electric', 'inHybrid', true],
+    ['inBattery', 'Battery Control', 'inHybrid', true], ['inSport', 'Sport'], ['inSportPlus', 'Sport Plus', 'inSport', undefined, 'XtraBoost'], ['inEco', 'Eco Pro'],
+    ['inCharge', 'Charging', 'inHybrid', true]];
 const TAB = {
     look: { icon: 'screen' },
     readouts: { name: 'Readouts', icon: 'lines' },
@@ -88,14 +90,15 @@ class Page {
     }
     /** a layout's short name: "Off (BMW's own cluster)" -> "BMW's own" */
     layoutName(v) { return v === 'off' ? "BMW's own" : v === 'same' ? 'Same' : this.optLabel('hudLayout', v); }
-    /** The drive mode cells: all of them, without the hybrid's own on another car ("carKind"). */
-    modes() { return MODES.filter((m) => this.item(m[0]) && !(m[3] && this.get('carKind') === 'none')); }
+    /** The drive mode cells this car ("carKind") has. */
+    modes() { const hybrid = this.get('carKind') !== 'none'; return MODES.filter((m) => this.item(m[0]) && (m[3] === undefined || m[3] === hybrid)); }
+    modeName(m) { return (this.get('carKind') !== 'none' && m[4]) || m[1]; }
     /** The key of the mode the car is in now, or null. */
     nowKey() { return this.hud.modeKeys().filter((k) => this.item(k))[0] || null; }
     /** The mode whose theme the page changes: the one tapped, else the car's. */
     editKey() {
         const has = (k) => this.modes().some((m) => m[0] === k);
-        return has(this.edit) ? this.edit : has(this.nowKey()) ? this.nowKey() : 'inComfort';
+        return has(this.edit) ? this.edit : has(this.nowKey()) ? this.nowKey() : this.modes()[0][0];
     }
     /** The theme a mode shows, "Same" followed to the mode it goes by. */
     themeOf(key) {
@@ -245,7 +248,7 @@ class Page {
         const by = this.get('byMode') === true, key = this.lookKey(), hero = this.cfg.what === 'cluster';
         const shown = by ? this.themeOf(key) : this.yieldNote() ? 'off' : this.get('hudLayout');
         const noun = hero ? 'theme' : 'layout', ratio = hero ? 0.375 : 0.624;
-        label(cv, CX, 70, by ? MODES.find((m) => m[0] === key)[1] + ' · pick its ' + noun + ' below' : 'Pick a ' + noun);
+        label(cv, CX, 70, by ? this.modeName(MODES.find((m) => m[0] === key)) + ' · pick its ' + noun + ' below' : 'Pick a ' + noun);
         const ph = 196, pw = Math.round(ph / ratio), px = CX, py = 82;
         this.picture(cv, shown, 'big', px, py, pw, ph);
         const rx = px + pw + 28, rw = CR - rx;
@@ -272,13 +275,13 @@ class Page {
     modeCell(cv, x, y, w, m, sel, now) {
         const h = 46, key = m[0], v = this.get(key);
         glass(cv, x, y, w, h, sel);
-        cv.text(m[1], x + 12, y + 18, 14, sel ? '#ffffff' : C.dim, { literal: true });
+        cv.text(this.modeName(m), x + 12, y + 18, 14, sel ? '#ffffff' : C.dim, { literal: true });
         if (now) cv.text('now', x + w - 12, y + 18, 13, C.live, { align: 'right', font: 'bold', literal: true });
         const same = v === 'same' || !v, text = same ? this.optLabel(key, 'same') : this.layoutName(v);
         cv.text(fitText(cv, text, 16, 'bold', w - (sel ? 40 : 20)), x + 12, y + 37, 16, same ? C.off : C.blueHi, { font: same ? 'label' : 'bold', literal: true });
         if (sel) chevron(cv, x + w - 16, y + 32, C.dim);
         cv.target(x, y, w, h, () => {
-            if (sel) this.picker = { key, title: m[1], fmt: (o) => (o === 'same' ? this.optLabel(key, o) : this.layoutName(o)) };
+            if (sel) this.picker = { key, title: this.modeName(m), fmt: (o) => (o === 'same' ? this.optLabel(key, o) : this.layoutName(o)) };
             else { this.edit = key; this.page = null; }
             this.kick();
         }, 'set:' + key, 14);

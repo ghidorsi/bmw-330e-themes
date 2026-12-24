@@ -71,7 +71,9 @@ class Ev {
     /** A reading of the battery's power in kW (+ it drives); hud.js's unit loop, or the bench. */
     feed(kw) { this.kw = kw; this.kwAt = Date.now(); }
 
-    due(now) { return this.need && !this.none && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : NEVER_MS) : ASK_MS); }
+    /** A theme of its own for charging ("inCharge") needs the battery's power too: it is how the cable is noticed. */
+    _wanted() { const v = this.hud.setting('byMode') === true && this.hud.setting('inCharge'); return this.need || !!(v && v !== 'same'); }
+    due(now) { return !this.none && this._wanted() && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : NEVER_MS) : ASK_MS); }
     /** One reading over the kit's read-only link (rd: a DidReader). */
     async read(rd) {
         this.ask = Date.now();
@@ -171,8 +173,13 @@ class Ev {
             case 'rpm': return isNum(h._raw('rpm')) ? h._token('rpm') + ' rpm' : '--';
             case 'boost': { const v = h._token('boost'); return v === '--' ? v : v + ' ' + lang.unit(h._token('u:pressure')); }
             case 'coolant': { const v = h._token('coolant'); return v === '--' ? v : v + ' ' + h._token('u:temp'); }
-            case 'mode': if (this.none && this._mode() === 'hybrid') return h.driveMode === 'eco' ? 'Eco Pro' : 'Comfort';
-                return h._token('L:' + (this._mode() === 'sport' ? 'sport' : this._mode()));
+            case 'mode': {                  // BMW's own names, as its buttons and menu have them
+                if (h.driveMode === 'sport') return h.driveVariant === 'plus' ? 'Sport Plus' : h._token('L:sport');
+                if (h.driveMode === 'eco') return 'Eco Pro';
+                if (h.drivePhev === 'battery') return 'Battery Control';
+                if (h.drivePhev) return h._token('L:' + h.drivePhev);
+                return h.driveVariant === 'adaptive' ? 'Adaptive' : h.driveMode || this.none ? 'Comfort' : h._token('L:hybrid');
+            }
             case 'kw': { const v = this.kwF; return isNum(v) ? String(Math.round(v) || 0) : '--'; }
             case 'motor': return this._pw(isNum(this.kwF) ? Math.max(0, this.kwF) : null) + ' ' + this._unit();
             case 'engine': return this._pw(this.raw('iceKw')) + ' ' + this._unit();

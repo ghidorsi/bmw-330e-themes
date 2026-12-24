@@ -276,16 +276,288 @@
     },
     {
       "key": "byMode",
-      "label": "Change with SPORT / COMFORT / ECO PRO",
+      "label": "Change with the drive mode",
       "type": "bool",
       "default": true
     },
     {
       "key": "inComfort",
-      "label": "In Comfort (Daily by default; BMW keeps its speed bottom-left)",
+      "label": "In Comfort",
       "type": "choice",
       "default": "e330",
       "options": [
+        [
+          "off",
+          "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "eDrive"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
+        ],
+        [
+          "mview",
+          "M view"
+        ],
+        [
+          "vector",
+          "Vector"
+        ]
+      ]
+    },
+    {
+      "key": "inHybrid",
+      "label": "In Hybrid",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as Comfort"
+        ],
+        [
+          "off",
+          "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "eDrive"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
+        ],
+        [
+          "mview",
+          "M view"
+        ],
+        [
+          "vector",
+          "Vector"
+        ]
+      ]
+    },
+    {
+      "key": "inElectric",
+      "label": "In Electric",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as Comfort"
+        ],
         [
           "off",
           "Off (BMW's own HUD)"
@@ -414,7 +686,7 @@
     },
     {
       "key": "inSport",
-      "label": "In Sport (off by default: BMW's Sport HUD takes the middle)",
+      "label": "In Sport",
       "type": "choice",
       "default": "e330",
       "options": [
@@ -545,11 +817,419 @@
       ]
     },
     {
+      "key": "inSportPlus",
+      "label": "In Sport Plus",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as Sport"
+        ],
+        [
+          "off",
+          "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "eDrive"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
+        ],
+        [
+          "mview",
+          "M view"
+        ],
+        [
+          "vector",
+          "Vector"
+        ]
+      ]
+    },
+    {
       "key": "inEco",
-      "label": "In Eco Pro (off by default: BMW's own HUD)",
+      "label": "In Eco Pro",
       "type": "choice",
       "default": "e330",
       "options": [
+        [
+          "off",
+          "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "eDrive"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
+        ],
+        [
+          "mview",
+          "M view"
+        ],
+        [
+          "vector",
+          "Vector"
+        ]
+      ]
+    },
+    {
+      "key": "inBattery",
+      "label": "In Battery Control",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as Hybrid"
+        ],
+        [
+          "off",
+          "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "eDrive"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
+        ],
+        [
+          "mview",
+          "M view"
+        ],
+        [
+          "vector",
+          "Vector"
+        ]
+      ]
+    },
+    {
+      "key": "inCharge",
+      "label": "While charging",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as the mode"
+        ],
         [
           "off",
           "Off (BMW's own HUD)"

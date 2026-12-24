@@ -66,6 +66,23 @@ The road and the car are drawings. Nothing around the car is measured, so no dri
 <p align="center"><img src="docs/images/phev-all-themes.png" width="900" alt="Twenty themes in Electric, Hybrid, Sport and Charging"></p>
 </details>
 
+## Drive modes
+
+Each mode can have its own theme on the cluster, and its own layout on the HUD. You set them in the two apps separately.
+
+| Mode | Until you choose a theme for it |
+| --- | --- |
+| Comfort (and Adaptive) | eDrive |
+| Hybrid | Same as Comfort |
+| Electric | Same as Comfort |
+| Sport | eDrive |
+| Sport Plus | Same as Sport |
+| Eco Pro (and Hybrid Eco Pro) | eDrive |
+| Battery Control | Same as Hybrid |
+| Charging (plugged in, in P) | Same as the mode |
+
+Even with one theme everywhere, the hybrid themes redraw themselves for Electric, Hybrid, Sport and Charging. Sport Plus uses the Sport screen, and Eco Pro and Battery Control use the Hybrid screen, each with its own name shown in most themes. With **Not a hybrid**, only Comfort, Sport, Sport Plus and Eco Pro are listed.
+
 ## Head-up display
 
 Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear is much larger, next to the revs and the total power. BMW's own speed and signs keep their place.
@@ -77,6 +94,7 @@ Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear 
 - **Electric power (kW)** has not been confirmed with these apps on any car. The method has been seen working on an X5 45e, in the Redline app. If the car doesn't answer, the reading shows `--`, and so does total power.
 - **Electric range** is an estimate: the battery charge times the "electric range when full" setting (40 km by default). Set it to your car's own range.
 - **Tyre pressure and temperature** have not been checked on a plug-in hybrid.
+- **Charging** is noticed from the battery's power, so it needs the reading above. Whether the screens stay on while the car charges is also unknown.
 - **Turn arrows on the HUD** come from BMW's own navigation, not from Waze.
 - **Album covers** are not available. A music note is shown instead.
 
@@ -88,7 +106,7 @@ You need an iDrive 7 (MGU) head unit with the community MGU Store.
 2. In the Store, go to **Settings, Add source** and enter **`ghidorsi/bmw-330e-themes`**.
 3. Install **PHEV Cluster** and **PHEV HUD** from this source. They have their own app ids, so they install next to bimmer-lab's Cluster Themes and HUD Widgets. Only let one cluster app and one HUD app draw at a time: pick **Off** in the others.
 4. For Waze on the cluster, also install robertnisipeanu's **Maps on cluster**.
-5. Open each app from the center screen's apps menu to choose a theme. A theme is saved for each drive mode, so to use the same one everywhere, pick it for Comfort, Sport and Eco Pro.
+5. Open each app from the center screen's apps menu. Tap a drive mode, then tap the theme you want for it (see [Drive modes](#drive-modes)).
 6. Set your car, language, "electric range when full" and time zone in **Settings**.
 
 Installing from this source has not been tried yet.

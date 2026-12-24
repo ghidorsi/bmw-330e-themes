@@ -10,7 +10,7 @@
  *
  *   new Page(ctx, hud, {
  *       title, what: 'cluster' | 'HUD',
- *       look: { name: 'Themes', style: 'hero' | 'cards', tags: { gt3: 'race dash', ... } },
+ *       look: { name: 'Themes', tags: { gt3: 'race dash', ... } },
  *       tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'gmeter', 'settings'],
  *       settings: ['units', 'clock', ...],          // the Settings tab's rows, in order
  *   }).start();
@@ -35,11 +35,9 @@ const C = {
 const RAIL = { x: 16, y: 54, w: 252, h: 66, gap: 8 };
 const RAIL7 = { x: 16, y: 54, w: 252, h: 58, gap: 6 };     // seven tabs or more: a little shorter, so they fit
 const CX = 300, CR = 1584, CW = CR - CX;
-const MODES = [['inComfort', 'Comfort'], ['inSport', 'Sport'], ['inEco', 'Eco Pro']];
-// a plug-in hybrid's own (PHEV Cluster; shown once the car has sent a plug-in hybrid mode, or one is set)
-const PHEV_MODES = [['inHybrid', 'Hybrid'], ['inElectric', 'Electric']];
-const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric' };
-const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
+// the drive modes that can have a theme of their own: key, name, what "Same" goes by (hud.js modeKeys), hybrids only
+const MODES = [['inComfort', 'Comfort'], ['inHybrid', 'Hybrid', 'inComfort', true], ['inElectric', 'Electric', 'inComfort', true], ['inSport', 'Sport'],
+    ['inSportPlus', 'Sport Plus', 'inSport'], ['inEco', 'Eco Pro'], ['inBattery', 'Battery Control', 'inHybrid', true], ['inCharge', 'Charging', 'inHybrid', true]];
 const TAB = {
     look: { icon: 'screen' },
     readouts: { name: 'Readouts', icon: 'lines' },
@@ -65,6 +63,7 @@ class Page {
         this.slot = null;                // Readouts: the slot picked (its id)
         this.cat = sensors.CATS[0];      // Readouts: the sensor group shown
         this.series = null;              // Badge: the series shown (null: the picked model's)
+        this.edit = null;                // Themes / Layouts: the drive mode picked to change (null: the car's)
         this.page = null;                // Themes / Layouts: the page of cards open (null: the one with what shows now)
         this.confirm = null;             // { title, lines, yes, run } while a question is open over the page
     }
@@ -89,15 +88,23 @@ class Page {
     }
     /** a layout's short name: "Off (BMW's own cluster)" -> "BMW's own" */
     layoutName(v) { return v === 'off' ? "BMW's own" : v === 'same' ? 'Same' : this.optLabel('hudLayout', v); }
-    /** The drive mode cells: Comfort, Sport, Eco Pro, and Hybrid / Electric on a plug-in hybrid (PHEV Cluster). */
-    modes() {
-        const phev = this.item('inHybrid') && (this.hud.phevSeen || this.get('inHybrid') !== 'same' || this.get('inElectric') !== 'same');
-        return phev ? MODES.concat(PHEV_MODES) : MODES;
+    /** The drive mode cells: all of them, without the hybrid's own on another car ("carKind"). */
+    modes() { return MODES.filter((m) => this.item(m[0]) && !(m[3] && this.get('carKind') === 'none')); }
+    /** The key of the mode the car is in now, or null. */
+    nowKey() { return this.hud.modeKeys().filter((k) => this.item(k))[0] || null; }
+    /** The mode whose theme the page changes: the one tapped, else the car's. */
+    editKey() {
+        const has = (k) => this.modes().some((m) => m[0] === k);
+        return has(this.edit) ? this.edit : has(this.nowKey()) ? this.nowKey() : 'inComfort';
     }
-    /** The key of the cell the car is in now: Hybrid / Electric when that has its own theme, else the drive mode's. */
-    nowKey() {
-        const pk = PHEV_KEY[this.hud.drivePhev];
-        return pk && this.item(pk) && this.get(pk) !== 'same' ? pk : MODE_KEY[this.hud.driveMode];
+    /** The theme a mode shows, "Same" followed to the mode it goes by. */
+    themeOf(key) {
+        for (let k = key; k;) {
+            const v = this.get(k), m = MODES.find((x) => x[0] === k);
+            if (v && v !== 'same') return v;
+            k = m && m[2];
+        }
+        return this.get('hudLayout');
     }
     valueText(k) {
         const s = this.item(k), v = this.get(k);
@@ -142,11 +149,8 @@ class Page {
         return scr && scr.yielded ? 'Off · ' + scr.otherName + ' has the screen · pick one to take it back' : null;
     }
 
-    /** the key a tap on a theme sets: the drive mode's own while it changes with the drive mode */
-    lookKey() {
-        const k = this.nowKey();
-        return this.get('byMode') === true && k ? k : 'hudLayout';
-    }
+    /** the key a tap on a theme sets: the mode's picked on the page while it changes with the drive mode */
+    lookKey() { return this.get('byMode') === true ? this.editKey() : 'hudLayout'; }
 
     /* ---------- drawing ---------- */
     render() {
@@ -212,7 +216,7 @@ class Page {
             icon(cv, (TAB[id] || {}).icon, x + 34, y + h / 2, sel ? C.text : C.dim);
             cv.text(this.tabName(id), x + 64, y + 30 - dy, 21, sel ? '#ffffff' : C.text, { font: 'bold', literal: true });
             cv.text(this.tabValue(id), x + 64, y + 53 - dy * 1.5, 15, sel ? A(C.blueHi, 0.95) : C.dim, { literal: true });
-            cv.target(x, y, w, h, () => { this.tab = id; this.picker = null; this.page = null; this.kick(); }, 'tab:' + id, 12);
+            cv.target(x, y, w, h, () => { this.tab = id; this.picker = null; this.page = null; this.edit = null; this.kick(); }, 'tab:' + id, 12);
         });
     }
     tabName(id) { return id === 'look' ? this.cfg.look.name : TAB[id].name; }
@@ -233,38 +237,51 @@ class Page {
     }
 
     /* ---------- Themes / Layouts ---------- */
+    /**
+     * The drive modes and the themes: a tap on a mode picks it (its theme shows large), a tap on a card below gives
+     * it that theme; a tap on the picked mode opens the list, which also has "Same as ...".
+     */
     lookTab(cv, bottom) {
-        if (this.cfg.look.style === 'hero') this.lookHero(cv, bottom);
-        else this.lookCards(cv, bottom);
-    }
-
-    /** Cluster: the theme showing now, the drive modes beside it; every theme below in two rows. */
-    lookHero(cv, bottom) {
-        const shown = this.shownName();
-        label(cv, CX, 70, 'Now showing');
-        const pw = 523, ph = 196, px = CX, py = 82;
+        const by = this.get('byMode') === true, key = this.lookKey(), hero = this.cfg.what === 'cluster';
+        const shown = by ? this.themeOf(key) : this.yieldNote() ? 'off' : this.get('hudLayout');
+        const noun = hero ? 'theme' : 'layout', ratio = hero ? 0.375 : 0.624;
+        label(cv, CX, 70, by ? MODES.find((m) => m[0] === key)[1] + ' · pick its ' + noun + ' below' : 'Pick a ' + noun);
+        const ph = 196, pw = Math.round(ph / ratio), px = CX, py = 82;
         this.picture(cv, shown, 'big', px, py, pw, ph);
-        // right: name, tag line, the drive modes side by side
         const rx = px + pw + 28, rw = CR - rx;
-        cv.text(this.layoutName(shown), rx, py + 32, 34, '#ffffff', { font: 'bold', literal: true });
-        cv.text(this.yieldNote() || this.tag(shown), rx, py + 58, 17, this.yieldNote() ? '#e0a340' : C.dim, { literal: true });
-        const y = this.toggleRow(cv, rx, py + 72, rw, 'Change with the drive mode', 'byMode', 46);
-        if (this.get('byMode') === true) {
-            // five cells on a plug-in hybrid: narrower, the one the car is in lit instead of "· now"
-            const now = this.nowKey(), modes = this.modes(), cw = (rw - 12 * (modes.length - 1)) / modes.length, five = modes.length > 3;
-            modes.forEach((m, i) => this.modeCell(cv, rx + i * (cw + 12), y, cw, m[1] + (m[0] === now && !five ? '  ·  now' : ''), m[0], five && m[0] === now));
-        } else this.pickRow(cv, rx, y, rw, 'Theme', 'hudLayout', (v) => this.layoutName(v), 52);
-        // the gallery, two rows: a tap shows that theme (in the drive mode the car is in, when it changes with it)
-        const cols = 6, looks = this.pageOf(cv, 2 * cols, shown, px + pw), gap = 12, gy = py + ph + 16;
+        cv.text(this.layoutName(shown), rx, py + 26, 30, '#ffffff', { font: 'bold', literal: true });
+        cv.text(this.yieldNote() || this.tag(shown), rx, py + 49, 16, this.yieldNote() ? '#e0a340' : C.dim, { literal: true });
+        const y = this.toggleRow(cv, rx, py + 60, rw, 'Change with the drive mode', 'byMode', 40);
+        if (by) {
+            const now = this.nowKey(), cw = (rw - 36) / 4;
+            this.modes().forEach((m, i) => this.modeCell(cv, rx + (i % 4) * (cw + 12), y + Math.floor(i / 4) * 52, cw, m, m[0] === key, m[0] === now));
+        } else this.pickRow(cv, rx, y, rw, hero ? 'Theme' : 'Layout', 'hudLayout', (v) => this.layoutName(v), 46);
+        const cols = 6, looks = this.pageOf(cv, 2 * cols, shown, CX + 660), gap = 12, gy = py + ph + 16;
         const gw = (CW - gap * (cols - 1)) / cols, gh = (bottom - gy - 4 - gap) / 2;
         looks.forEach((v, i) => {
             const x = CX + (i % cols) * (gw + gap), yy = gy + Math.floor(i / cols) * (gh + gap), sel = v === shown;
             glass(cv, x, yy, gw, gh, sel);
-            const ih = Math.min(gh - 34, (gw - 16) * 0.375), iw = ih / 0.375;
+            const ih = Math.min(gh - 34, (gw - 16) * ratio), iw = ih / ratio;
             this.picture(cv, v, 'small', x + (gw - iw) / 2, yy + 8, iw, ih);
             this.nameTag(cv, v, this.layoutName(v), x, yy + gh - 10, gw, 16, 13);
-            cv.target(x, yy, gw, gh, () => this.chooseLayout(this.lookKey(), v), 'look:' + v, 16);
+            cv.target(x, yy, gw, gh, () => { this.edit = by ? key : null; this.chooseLayout(key, v); }, 'look:' + v, 16);
         });
+    }
+
+    /** A drive mode's theme as a small two-line cell (name over value); m: a MODES row, sel: the one being changed. */
+    modeCell(cv, x, y, w, m, sel, now) {
+        const h = 46, key = m[0], v = this.get(key);
+        glass(cv, x, y, w, h, sel);
+        cv.text(m[1], x + 12, y + 18, 14, sel ? '#ffffff' : C.dim, { literal: true });
+        if (now) cv.text('now', x + w - 12, y + 18, 13, C.live, { align: 'right', font: 'bold', literal: true });
+        const same = v === 'same' || !v, text = same ? this.optLabel(key, 'same') : this.layoutName(v);
+        cv.text(fitText(cv, text, 16, 'bold', w - (sel ? 40 : 20)), x + 12, y + 37, 16, same ? C.off : C.blueHi, { font: same ? 'label' : 'bold', literal: true });
+        if (sel) chevron(cv, x + w - 16, y + 32, C.dim);
+        cv.target(x, y, w, h, () => {
+            if (sel) this.picker = { key, title: m[1], fmt: (o) => (o === 'same' ? this.optLabel(key, o) : this.layoutName(o)) };
+            else { this.edit = key; this.page = null; }
+            this.kick();
+        }, 'set:' + key, 14);
     }
 
     /** The cards of the page open now, `per` a page, with the "< 2 / 3 >" switch above them ending at x = right. */
@@ -287,52 +304,6 @@ class Page {
         const nw = cv.text(fitText(cv, name, size, 'bold', w - 24), x + 12, y, size, '#ffffff', { font: 'bold', literal: true });
         const tag = this.tag(v);
         if (tag && cv.textWidth(tag, tagSize, { literal: true }) <= w - 36 - nw) cv.text(tag, x + w - 12, y, tagSize, C.dim, { align: 'right', literal: true });
-    }
-
-    /** A drive mode's theme as a small two-line cell (name over value), a tap opens the list. */
-    modeCell(cv, x, y, w, name, key, lit) {
-        const h = 52;
-        glass(cv, x, y, w, h, !!lit);
-        cv.text(name, x + 14, y + 20, 14, C.dim, { literal: true });
-        // cut to the cell (a narrow one on a plug-in hybrid), leaving room for the chevron
-        let v = this.layoutName(this.get(key));
-        if (cv.textWidth) while (v.length > 3 && cv.textWidth(v, 18, { font: 'bold', literal: true }) > w - 40) v = v.slice(0, -2) + '…';
-        cv.text(v, x + 14, y + 42, 18, C.blueHi, { font: 'bold', literal: true });
-        chevron(cv, x + w - 18, y + h / 2, C.dim);
-        cv.target(x, y, w, h, () => { this.picker = { key, title: name, fmt: (v) => this.layoutName(v) }; this.kick(); }, 'set:' + key, 14);
-    }
-
-    /** HUD: a card per layout with its picture and the drive modes that show it, in two rows. */
-    lookCards(cv, bottom) {
-        const shown = this.shownName();
-        label(cv, CX, 70, this.yieldNote() || 'Tap a mode to give it that layout');
-        const cols = 5, looks = this.pageOf(cv, 2 * cols, shown, CX + 660), gap = 12, y0 = 84;
-        const cw = (CW - gap * (cols - 1)) / cols, ch = (bottom - y0 - 56 - 12 - gap) / 2;
-        looks.forEach((v, i) => {
-            const x = CX + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap), sel = v === shown;
-            glass(cv, x, y, cw, ch, sel);
-            const ih = Math.min(ch - 82, (cw - 20) * 0.624), iw = ih / 0.624;
-            this.picture(cv, v, 'big', x + (cw - iw) / 2, y + 10, iw, ih);
-            const ty = y + 10 + ih + 22;
-            this.nameTag(cv, v, v === 'off' ? 'Off' : this.layoutName(v), x, ty, cw, 17, 12);
-            if (v === 'off') {
-                // the off switch: BMW's own HUD in every drive mode
-                cv.target(x, y, cw, ch, () => { this.set('byMode', false); this.chooseLayout('hudLayout', 'off'); }, 'look:off', 16);
-                cv.text(sel ? 'HUD is off' : 'Tap to turn the HUD off', x + 12, ty + 30, 14, sel ? C.blueHi : C.dim, { literal: true });
-                return;
-            }
-            cv.target(x, y, cw, ih + 20, () => this.chooseLayout(this.lookKey(), v), 'look:' + v, 16);
-            let cx = x + 12;
-            MODES.forEach((m) => {
-                const lit = this.get(m[0]) === v;
-                cx += miniChip(cv, cx, ty + 12, m[1], lit, () => this.chooseLayout(m[0], lit ? 'off' : v), 'mode:' + v + ':' + m[0]) + 6;
-            });
-        });
-        // under the cards: switching with the drive mode, and what shows when it doesn't
-        const by = y0 + 2 * ch + gap + 12;
-        const half = (CW - 20) / 2;
-        this.toggleRow(cv, CX, by, half, 'Change with the drive mode', 'byMode', 50);
-        this.pickRow(cv, CX + half + 20, by, half, this.get('byMode') ? 'Otherwise' : 'Layout', 'hudLayout', (v) => this.layoutName(v), 50);
     }
 
     tag(v) { return v === 'off' ? 'stock ' + this.cfg.what : (this.cfg.look.tags || {})[v] || ''; }
@@ -777,7 +748,7 @@ class Page {
 }
 
 /* ---------- small pieces ---------- */
-const LOOK_KEYS = ['hudLayout', 'inComfort', 'inSport', 'inEco', 'inHybrid', 'inElectric'];
+const LOOK_KEYS = ['hudLayout'].concat(MODES.map((m) => m[0]));
 const WARN_KEYS = ['warnOil', 'warnCoolant', 'warnBoost'];
 /** A warning limit as the page shows it, in the display units: "266 °F", "1.2 bar", "Off". */
 function warnText(k, v, us) {
@@ -808,14 +779,6 @@ function chip(cv, x, y, text, on, run, key) {
     const w = cv.textWidth(text, 16, { font: 'bold', literal: true }) + 30, h = 36;
     cv.roundRect(x, y, w, h, h / 2, on ? C.blue : '#ffffff12');
     cv.text(text, x + w / 2, y + 24, 16, on ? '#ffffff' : C.off, { align: 'center', font: 'bold', literal: true });
-    cv.target(x, y, w, h, run, key, h / 2);
-    return w;
-}
-/** A small chip (the HUD cards' drive modes). */
-function miniChip(cv, x, y, text, on, run, key) {
-    const w = cv.textWidth(text, 13, { font: 'bold', literal: true }) + 18, h = 28;
-    cv.roundRect(x, y, w, h, h / 2, on ? C.blue : '#ffffff12');
-    cv.text(text, x + w / 2, y + 19, 13, on ? '#ffffff' : C.off, { align: 'center', font: 'bold', literal: true });
     cv.target(x, y, w, h, run, key, h / 2);
     return w;
 }

@@ -306,7 +306,9 @@ const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720] };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
 // a plug-in hybrid's eDrive mode (issue #31; the idea from FDX100's KurdBimmer Themes): its own theme when the driver
 // picked one ("In Hybrid" / "In Electric", PHEV Cluster), else the drive mode's
-const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric' };
+const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric', battery: 'inBattery' };
+// every "In <mode>" setting; one on "same" goes by the next in modeKeys()
+const IN_KEYS = ['inComfort', 'inHybrid', 'inElectric', 'inSport', 'inSportPlus', 'inEco', 'inBattery', 'inCharge'];
 const TYRE_CORNERS = ['FL', 'FR', 'RL', 'RR'];
 // the HUD's place (the page's Position tab): settings that move / scale the layers already there, no rebuild
 const PLACE_KEYS = ['hudX', 'hudY', 'hudScale'];
@@ -428,10 +430,10 @@ function driveModeName(raw) {
     return name ? name.replace(/^PHEV_/, '') : null;
 }
 
-/** 'hybrid' (Hybrid, Hybrid Eco Pro, Hybrid Comfort, Battery Control: 17..19, 22), 'electric' (20, 21), or null. */
+/** 'hybrid' (Hybrid, Hybrid Comfort: 17, 19), 'electric' (20, 21), 'battery' (Battery Control: 22), or null (Hybrid Eco Pro is Eco Pro). */
 function phevSlotOf(raw) {
     const u = driveModeName(raw);
-    return !u ? null : u.indexOf('ELECTRIC') === 0 ? 'electric' : u.indexOf('HYBRID') === 0 || u === 'BATTERYCONTROL' ? 'hybrid' : null;
+    return !u ? null : u.indexOf('ELECTRIC') === 0 ? 'electric' : u === 'BATTERYCONTROL' ? 'battery' : u.indexOf('HYBRID') === 0 && u !== 'HYBRID_ECO' ? 'hybrid' : null;
 }
 
 function driveVariantOf(raw) {
@@ -602,7 +604,7 @@ class HudApp {
         this.layouts.onChange(() => this._rebuild());
         ctx.settings.onChange((key) => {
             // a theme or layout picked anywhere (the page asks first, the kit's All settings list doesn't): no longer stepping aside
-            if (['hudLayout', 'inComfort', 'inSport', 'inEco', 'inHybrid', 'inElectric', 'byMode'].indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
+            if (['hudLayout', 'byMode'].concat(IN_KEYS).indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
             if (PLACE_KEYS.indexOf(key) >= 0) this._guard('place', () => this._place());
             else if (LIVE_KEYS.indexOf(key) >= 0) this.widgets.forEach((x) => { x.last = null; });
             else if (key === 'autoStart') { /* read by main.js at the next start only */ }
@@ -1232,15 +1234,21 @@ class HudApp {
     }
     /** The layout the driver picked for now, before anything that makes us step aside. */
     _chosenName() {
-        if (this.setting('byMode') === true && this.drivePhev) {
-            const v = this.setting(PHEV_KEY[this.drivePhev]);
-            if (v && v !== 'same') return v;
-        }
-        if (this.setting('byMode') === true && this.driveMode && MODE_KEY[this.driveMode]) {
-            const v = this.setting(MODE_KEY[this.driveMode]);
+        if (this.setting('byMode') === true) {
+            const v = this.modeKeys().map((k) => this.setting(k)).find((x) => x && x !== 'same');
             if (v) return v;
         }
         return this.setting('hudLayout');
+    }
+    /** The settings that name the theme for what the car does now, the closest first: plugged in, then the mode, then the
+     *  mode it falls back on (Battery Control on Hybrid, Hybrid and Electric on Comfort, Sport Plus on Sport). */
+    modeKeys() {
+        const keys = this.ev.charging ? ['inCharge'] : [];
+        if (this.driveMode === 'comfort' && this.drivePhev) keys.push(PHEV_KEY[this.drivePhev]);
+        if (this.drivePhev === 'battery') keys.push('inHybrid');
+        if (this.driveMode === 'sport' && this.driveVariant === 'plus') keys.push('inSportPlus');
+        if (MODE_KEY[this.driveMode]) keys.push(MODE_KEY[this.driveMode]);
+        return keys;
     }
 
     /**
@@ -2626,7 +2634,9 @@ class HudApp {
         this._trip(now);
         this._gTick(now);
         this.ev.tick(now);
-        if (this.evKind && this.ev.kind() !== this.evKind && this.client.ready) this._rebuild();
+        if (this.client.ready && ((this.evKind && this.ev.kind() !== this.evKind)
+            || (this.ev.charging !== this.wasCharging && this._layoutName() !== this.activeName))) this._rebuild();
+        this.wasCharging = this.ev.charging;
         const b = this._boost();
         if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
         if (!this.client.ready) return;

@@ -1,8 +1,8 @@
 {
  "schemaVersion": 2,
- "name": "330e",
+ "name": "eDrive",
  "theme": "e330",
- "_about": "The HUD of the 330e cluster theme. Written by tools/gen_e330_hud.py; edit the generator, not this file.",
+ "_about": "The HUD of the eDrive cluster theme. Written by tools/gen_e330_hud.py; edit the generator, not this file.",
  "widgets": [
   {
    "id": "gauge",

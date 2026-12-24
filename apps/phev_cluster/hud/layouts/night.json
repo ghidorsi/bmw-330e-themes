@@ -632,9 +632,9 @@
      "x": 1400,
      "w": 380,
      "color": "acS",
-     "signal": "totKw",
+     "signal": "totKwPct",
      "min": 0,
-     "max": 215
+     "max": 100
     }
    ],
    "toggle": "drv=sport",

@@ -1,12 +1,12 @@
 {
-  "id": "cluster_themes",
-  "title": "Cluster Themes",
-  "description": "Redraws the instrument cluster: 330e (plug-in hybrid), GT3 race dash, M-style, M view, Vector (with a music panel), Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno (BMW-coloured readout tiles) or Ribbon, with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
-  "version": "0.19.11",
+  "id": "phev_hud",
+  "title": "PHEV HUD",
+  "description": "Head-up display layouts for BMW plug-in hybrids (eDrive), to match PHEV Cluster: gear, both motors' power, revs, and the song's title and artist. Also shift lights, boost, temperatures and other layouts for any iDrive 7 car. Portuguese, English and Spanish",
+  "version": "0.1.0",
   "vendor": "custom",
-  "loggingId": "OAC1",
+  "loggingId": "PHH1",
   "autostart": true,
-  "iconGlyph": "CLU",
+  "iconGlyph": "HUD",
   "shared": [
     "hud.js",
     "hud_text.js",
@@ -22,13 +22,15 @@
     "calibration.js",
     "visible.js",
     "page.js",
-    "waze.js",
     "previews.js",
     "sensors.js",
+    "waze.js",
     "badges.js",
     "screen.js",
     "runs.js",
     "tz.js",
+    "nav.js",
+    "hud_nav.js",
     "vehicle_state.js",
     "shift_cue.js",
     "smart_temps.js",
@@ -52,8 +54,11 @@
     "de.bmw.infotainment.drivingexcitement.FES": {
       "statusSwitchDriveDynamicSport2": "rs",
       "statusActualValueTorque2": "rs",
-      "statusFESVehicleDynamicSwitchHMI": "rs",
-      "statusVehicleDynamicEngine": "rs"
+      "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "controlDisplayMSystems": "rs",
+      "_optional": "an M car's drive mode (issue #8)"
     },
     "de.bmw.infrastructure.VehicleInformation": {
       "statusGearboxDrive": "s",
@@ -71,28 +76,44 @@
     "de.bmw.infotainment.KombiIF": {
       "statusRangeTankStatus": "rs"
     },
-    "de.bmw.infotainment.vehicle.Vehicle": {
-      "statusNewCurrentUnitsStatusExt": "rs",
-      "_optional": "the car's pressure and temperature units, for the tyre block"
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "ExteriorTemperature": "s"
     },
-    "de.bmw.infotainment.misc.MDrive": {
-      "dataDisplayGearbox": "s",
-      "controlDisplayMSystems": "rs",
-      "_optional": "S or M next to the gear; controlDisplayMSystems: an M car's drive mode (issue #8)"
+    "de.bmw.infotainment.navigation.guiding.Guidance": {
+      "_optional": "directions on the HUD: the route state, BMW navigation's turns and lanes",
+      "_instances": "Main_Instance",
+      "guidanceState": "rs",
+      "guidingProvider": "rs",
+      "conclusiveDart": "rs",
+      "currentLaneGuiding": "rs"
+    },
+    "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
+      "_optional": "directions on the HUD: the phone's turns (CarPlay, Android Auto)",
+      "_instances": "Main_Instance",
+      "_methods": [
+        "queryContent"
+      ]
+    },
+    "de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding": {
+      "_optional": "directions on the HUD: the phone's lanes",
+      "_instances": "Main_Instance",
+      "currentLaneGuiding": "rs"
+    },
+    "de.bmw.infotainment.a4a.carplay.CarPlayManager": {
+      "_optional": "directions on the HUD: whether CarPlay is guiding",
+      "_instances": "CarPlayManagerInst1",
+      "projectedGuidanceActive": "rs"
+    },
+    "de.bmw.infotainment.sdi.aap.androidautoprojectedmanager.AndroidAutoProjectedManager": {
+      "_optional": "directions on the HUD: whether Android Auto is guiding",
+      "_instances": "AndroidAutoProjectedManagerInst1",
+      "projectedGuidanceActive": "rs"
     },
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
       "_instances": "HMI_CID",
       "playerMetadata": "rs",
       "trackProgress": "rs",
-      "_optional": "now playing (title, artist, progress) in the Vector theme's music panel"
-    },
-    "de.bmw.infotainment.vehicle.TPMS": {
-      "statusTyrePressure": "rs",
-      "statusTyreTemperature": "rs",
-      "_optional": "tyre pressures and temperatures in the M theme"
-    },
-    "de.bmw.infrastructure.EnvironmentalInformation": {
-      "ExteriorTemperature": "s"
+      "_optional": "now playing (title, artist, progress) in the Vector layout"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "VehicleCondition": "s",
@@ -103,7 +124,7 @@
     {
       "name": "MAIN",
       "kind": "canvas",
-      "title": "Cluster Themes",
+      "title": "PHEV HUD",
       "buttons": [
         [
           "BTN_SETTINGS",
@@ -115,33 +136,21 @@
   "settings": [
     {
       "key": "hudLayout",
-      "label": "Theme (when not by drive mode)",
+      "label": "Layout (when not by drive mode)",
       "type": "choice",
       "default": "e330",
       "options": [
         [
           "off",
-          "Off (BMW's own cluster)"
+          "Off (BMW's own HUD)"
         ],
         [
           "e330",
-          "330e"
+          "eDrive"
         ],
         [
           "tiles",
           "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
         ],
         [
           "twin",
@@ -208,12 +217,44 @@
           "Calma"
         ],
         [
-          "gt3",
-          "GT3"
+          "daily",
+          "Daily"
         ],
         [
-          "m",
-          "M"
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
         ],
         [
           "mview",
@@ -224,48 +265,12 @@
           "Vector"
         ],
         [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
-        ],
-        [
           "grid",
           "Calibration grid"
         ],
         [
-          "mapcal",
-          "Map calibration"
+          "wincal",
+          "Window calibration"
         ]
       ]
     },
@@ -277,33 +282,21 @@
     },
     {
       "key": "inComfort",
-      "label": "In Comfort",
+      "label": "In Comfort (Daily by default; BMW keeps its speed bottom-left)",
       "type": "choice",
       "default": "e330",
       "options": [
         [
           "off",
-          "Off (BMW's own cluster)"
+          "Off (BMW's own HUD)"
         ],
         [
           "e330",
-          "330e"
+          "eDrive"
         ],
         [
           "tiles",
           "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
         ],
         [
           "twin",
@@ -370,12 +363,44 @@
           "Calma"
         ],
         [
-          "gt3",
-          "GT3"
+          "daily",
+          "Daily"
         ],
         [
-          "m",
-          "M"
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
         ],
         [
           "mview",
@@ -384,74 +409,26 @@
         [
           "vector",
           "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
     {
       "key": "inSport",
-      "label": "In Sport",
+      "label": "In Sport (off by default: BMW's Sport HUD takes the middle)",
       "type": "choice",
       "default": "e330",
       "options": [
         [
           "off",
-          "Off (BMW's own cluster)"
+          "Off (BMW's own HUD)"
         ],
         [
           "e330",
-          "330e"
+          "eDrive"
         ],
         [
           "tiles",
           "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
         ],
         [
           "twin",
@@ -518,12 +495,44 @@
           "Calma"
         ],
         [
-          "gt3",
-          "GT3"
+          "daily",
+          "Daily"
         ],
         [
-          "m",
-          "M"
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
         ],
         [
           "mview",
@@ -532,74 +541,26 @@
         [
           "vector",
           "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
     {
       "key": "inEco",
-      "label": "In Eco Pro",
+      "label": "In Eco Pro (off by default: BMW's own HUD)",
       "type": "choice",
       "default": "e330",
       "options": [
         [
           "off",
-          "Off (BMW's own cluster)"
+          "Off (BMW's own HUD)"
         ],
         [
           "e330",
-          "330e"
+          "eDrive"
         ],
         [
           "tiles",
           "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
         ],
         [
           "twin",
@@ -666,12 +627,44 @@
           "Calma"
         ],
         [
-          "gt3",
-          "GT3"
+          "daily",
+          "Daily"
         ],
         [
-          "m",
-          "M"
+          "sport",
+          "Sport"
+        ],
+        [
+          "redline",
+          "Redline"
+        ],
+        [
+          "minimal",
+          "Minimal"
+        ],
+        [
+          "shiftonly",
+          "Shift only"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "warmup",
+          "Warm-up"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "cruise",
+          "Cruise"
+        ],
+        [
+          "retro",
+          "Retro"
         ],
         [
           "mview",
@@ -680,366 +673,159 @@
         [
           "vector",
           "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
     {
-      "key": "inHybrid",
-      "label": "In Hybrid",
+      "key": "hudTheme",
+      "label": "Theme",
       "type": "choice",
-      "default": "same",
+      "default": "auto",
       "options": [
         [
-          "same",
-          "Same as the drive mode"
+          "auto",
+          "Auto (Night after sunset)"
         ],
         [
-          "off",
-          "Off (BMW's own cluster)"
-        ],
-        [
-          "e330",
-          "330e"
-        ],
-        [
-          "tiles",
-          "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
-        ],
-        [
-          "twin",
-          "Dois mostradores"
-        ],
-        [
-          "shift",
-          "Luzes de troca"
-        ],
-        [
-          "horizon",
-          "Horizonte"
-        ],
-        [
-          "trip",
-          "Viagem"
-        ],
-        [
-          "circuit",
-          "Pista"
-        ],
-        [
-          "flow",
-          "Fluxo"
-        ],
-        [
-          "music",
-          "Música"
-        ],
-        [
-          "night",
-          "Noite"
-        ],
-        [
-          "eighties",
-          "Anos 80"
-        ],
-        [
-          "blades",
-          "Lâminas"
-        ],
-        [
-          "vinyl",
-          "Vinil"
-        ],
-        [
-          "road",
-          "Estrada"
-        ],
-        [
-          "tape",
-          "Fita"
-        ],
-        [
-          "eclipse",
-          "Eclipse"
-        ],
-        [
-          "mycar",
-          "Meu carro"
-        ],
-        [
-          "calm",
-          "Calma"
-        ],
-        [
-          "gt3",
-          "GT3"
+          "classic",
+          "Classic"
         ],
         [
           "m",
           "M"
         ],
         [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
+          "night",
+          "Night"
         ]
       ]
     },
     {
-      "key": "inElectric",
-      "label": "In Electric",
+      "key": "dayTheme",
+      "label": "Daytime theme for Auto",
       "type": "choice",
-      "default": "same",
+      "default": "classic",
       "options": [
         [
-          "same",
-          "Same as the drive mode"
-        ],
-        [
-          "off",
-          "Off (BMW's own cluster)"
-        ],
-        [
-          "e330",
-          "330e"
-        ],
-        [
-          "tiles",
-          "Blocos"
-        ],
-        [
-          "tiles_map",
-          "Blocos com mapa"
-        ],
-        [
-          "tiles_full",
-          "Blocos completo"
-        ],
-        [
-          "tiles_song",
-          "Blocos com música"
-        ],
-        [
-          "twin",
-          "Dois mostradores"
-        ],
-        [
-          "shift",
-          "Luzes de troca"
-        ],
-        [
-          "horizon",
-          "Horizonte"
-        ],
-        [
-          "trip",
-          "Viagem"
-        ],
-        [
-          "circuit",
-          "Pista"
-        ],
-        [
-          "flow",
-          "Fluxo"
-        ],
-        [
-          "music",
-          "Música"
-        ],
-        [
-          "night",
-          "Noite"
-        ],
-        [
-          "eighties",
-          "Anos 80"
-        ],
-        [
-          "blades",
-          "Lâminas"
-        ],
-        [
-          "vinyl",
-          "Vinil"
-        ],
-        [
-          "road",
-          "Estrada"
-        ],
-        [
-          "tape",
-          "Fita"
-        ],
-        [
-          "eclipse",
-          "Eclipse"
-        ],
-        [
-          "mycar",
-          "Meu carro"
-        ],
-        [
-          "calm",
-          "Calma"
-        ],
-        [
-          "gt3",
-          "GT3"
+          "classic",
+          "Classic"
         ],
         [
           "m",
           "M"
-        ],
-        [
-          "mview",
-          "M view"
-        ],
-        [
-          "vector",
-          "Vector"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "ribbon",
-          "Ribbon"
         ]
       ]
     },
     {
-      "key": "keepStrip",
-      "label": "Leave BMW's bottom strip clear",
-      "type": "bool",
-      "default": false
+      "key": "hudX",
+      "label": "HUD position, left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -200,
+        -190,
+        -180,
+        -170,
+        -160,
+        -150,
+        -140,
+        -130,
+        -120,
+        -110,
+        -100,
+        -90,
+        -80,
+        -70,
+        -60,
+        -50,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200
+      ],
+      "hidden": true
     },
     {
-      "key": "autoStart",
-      "label": "Start with the car",
-      "type": "bool",
-      "default": true
+      "key": "hudY",
+      "label": "HUD position, up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "steps": [
+        -150,
+        -140,
+        -130,
+        -120,
+        -110,
+        -100,
+        -90,
+        -80,
+        -70,
+        -60,
+        -50,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150
+      ],
+      "hidden": true
     },
     {
-      "key": "mapInTheme",
-      "label": "Show Waze map inside the theme",
-      "type": "bool",
-      "default": true
+      "key": "hudScale",
+      "label": "HUD size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "steps": [
+        80,
+        85,
+        90,
+        95,
+        100,
+        105,
+        110,
+        115,
+        120
+      ],
+      "hidden": true
     },
     {
       "key": "language",
@@ -1062,8 +848,32 @@
       ]
     },
     {
+      "key": "carKind",
+      "label": "Car",
+      "type": "choice",
+      "default": "four",
+      "options": [
+        [
+          "four",
+          "330e, 530e, X3 30e"
+        ],
+        [
+          "six",
+          "545e, 745e"
+        ],
+        [
+          "x5",
+          "X5 45e"
+        ],
+        [
+          "none",
+          "Not a hybrid"
+        ]
+      ]
+    },
+    {
       "key": "evRangeFull",
-      "label": "330e: electric range when full",
+      "label": "Electric range when full",
       "type": "number",
       "unit": "km",
       "default": 40,
@@ -1093,7 +903,22 @@
         64,
         66,
         68,
-        70
+        70,
+        72,
+        74,
+        76,
+        78,
+        80,
+        82,
+        84,
+        86,
+        88,
+        90,
+        92,
+        94,
+        96,
+        98,
+        100
       ]
     },
     {
@@ -1109,66 +934,6 @@
         [
           "metric",
           "km/h, °C, bar"
-        ]
-      ]
-    },
-    {
-      "key": "tempUnits",
-      "label": "Temperature",
-      "type": "choice",
-      "default": "speed",
-      "options": [
-        [
-          "speed",
-          "Match speed"
-        ],
-        [
-          "c",
-          "°C"
-        ],
-        [
-          "f",
-          "°F"
-        ]
-      ]
-    },
-    {
-      "key": "pressureUnits",
-      "label": "Pressure",
-      "type": "choice",
-      "default": "speed",
-      "options": [
-        [
-          "speed",
-          "Match speed"
-        ],
-        [
-          "bar",
-          "bar"
-        ],
-        [
-          "psi",
-          "psi"
-        ]
-      ]
-    },
-    {
-      "key": "powerUnits",
-      "label": "Power",
-      "type": "choice",
-      "default": "speed",
-      "options": [
-        [
-          "speed",
-          "Match speed"
-        ],
-        [
-          "hp",
-          "hp"
-        ],
-        [
-          "kw",
-          "kW"
         ]
       ]
     },
@@ -1452,7 +1217,7 @@
     },
     {
       "key": "coldGuard",
-      "label": "Cold-engine rev guard",
+      "label": "Cold-engine rev guard (Redline)",
       "type": "bool",
       "default": true
     },
@@ -1479,16 +1244,28 @@
       "default": false
     },
     {
-      "key": "showBoost",
-      "label": "Show boost",
+      "key": "showClock",
+      "label": "Show clock",
       "type": "bool",
       "default": true
     },
     {
-      "key": "cameraNotch",
-      "label": "Leave room for the driver camera",
+      "key": "showOil",
+      "label": "Show oil temperature",
       "type": "bool",
-      "default": false
+      "default": true
+    },
+    {
+      "key": "showCoolant",
+      "label": "Show coolant temperature",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "showBoost",
+      "label": "Show boost (Sport layout)",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "warnOil",
@@ -1607,14 +1384,18 @@
       ]
     },
     {
-      "key": "nightDim",
-      "label": "Night colours",
+      "key": "navDirections",
+      "label": "Directions on the HUD",
       "type": "choice",
-      "default": "auto",
+      "default": "route",
       "options": [
         [
-          "auto",
-          "Auto (dimmer after sunset)"
+          "route",
+          "While a route runs"
+        ],
+        [
+          "near",
+          "Near turns"
         ],
         [
           "off",
@@ -1623,252 +1404,8 @@
       ]
     },
     {
-      "key": "badge",
-      "label": "Badge",
-      "type": "choice",
-      "default": "none",
-      "options": [
-        [
-          "none",
-          "None"
-        ],
-        [
-          "128ti",
-          "128ti"
-        ],
-        [
-          "M135i",
-          "M135i"
-        ],
-        [
-          "228i",
-          "228i"
-        ],
-        [
-          "230i",
-          "230i"
-        ],
-        [
-          "M235i",
-          "M235i"
-        ],
-        [
-          "M240i",
-          "M240i"
-        ],
-        [
-          "320i",
-          "320i"
-        ],
-        [
-          "330i",
-          "330i"
-        ],
-        [
-          "330e",
-          "330e"
-        ],
-        [
-          "M340i",
-          "M340i"
-        ],
-        [
-          "430i",
-          "430i"
-        ],
-        [
-          "M440i",
-          "M440i"
-        ],
-        [
-          "i4 eDrive40",
-          "i4 eDrive40"
-        ],
-        [
-          "i4 M50",
-          "i4 M50"
-        ],
-        [
-          "530i",
-          "530i"
-        ],
-        [
-          "530e",
-          "530e"
-        ],
-        [
-          "540i",
-          "540i"
-        ],
-        [
-          "545e",
-          "545e"
-        ],
-        [
-          "M550i",
-          "M550i"
-        ],
-        [
-          "i5 M60",
-          "i5 M60"
-        ],
-        [
-          "740i",
-          "740i"
-        ],
-        [
-          "760i",
-          "760i"
-        ],
-        [
-          "i7 M70",
-          "i7 M70"
-        ],
-        [
-          "840i",
-          "840i"
-        ],
-        [
-          "M850i",
-          "M850i"
-        ],
-        [
-          "X1 M35i",
-          "X1 M35i"
-        ],
-        [
-          "X2 M35i",
-          "X2 M35i"
-        ],
-        [
-          "X3 30i",
-          "X3 30i"
-        ],
-        [
-          "X3 M40i",
-          "X3 M40i"
-        ],
-        [
-          "X3 M50",
-          "X3 M50"
-        ],
-        [
-          "X4 M40i",
-          "X4 M40i"
-        ],
-        [
-          "X5 40i",
-          "X5 40i"
-        ],
-        [
-          "X5 M60i",
-          "X5 M60i"
-        ],
-        [
-          "X6 M60i",
-          "X6 M60i"
-        ],
-        [
-          "X7 M60i",
-          "X7 M60i"
-        ],
-        [
-          "XM",
-          "XM"
-        ],
-        [
-          "Z4 30i",
-          "Z4 30i"
-        ],
-        [
-          "Z4 M40i",
-          "Z4 M40i"
-        ],
-        [
-          "i4",
-          "i4"
-        ],
-        [
-          "i5",
-          "i5"
-        ],
-        [
-          "i7",
-          "i7"
-        ],
-        [
-          "iX",
-          "iX"
-        ],
-        [
-          "iX M60",
-          "iX M60"
-        ],
-        [
-          "M2",
-          "M2"
-        ],
-        [
-          "M3",
-          "M3"
-        ],
-        [
-          "M4",
-          "M4"
-        ],
-        [
-          "M5",
-          "M5"
-        ],
-        [
-          "M8",
-          "M8"
-        ],
-        [
-          "X3 M",
-          "X3 M"
-        ],
-        [
-          "X4 M",
-          "X4 M"
-        ],
-        [
-          "X5 M",
-          "X5 M"
-        ],
-        [
-          "X6 M",
-          "X6 M"
-        ],
-        [
-          "B3",
-          "B3"
-        ],
-        [
-          "B4",
-          "B4"
-        ],
-        [
-          "B5",
-          "B5"
-        ],
-        [
-          "B8",
-          "B8"
-        ],
-        [
-          "XB7",
-          "XB7"
-        ],
-        [
-          "XD3",
-          "XD3"
-        ]
-      ]
-    },
-    {
-      "key": "badgeBMW",
-      "label": "BMW lettering on the badge",
+      "key": "autoStart",
+      "label": "Start with the car",
       "type": "bool",
       "default": true
     },
@@ -1894,16 +1431,11 @@
     }
   ],
   "config": {
-    "target": "panel",
-    "statusName": "Cluster",
+    "target": "hud",
+    "statusName": "HUD",
     "socketPath": "/dev/shm/cluster-render/render.sock",
     "utcOffsetMinutes": null,
-    "waze": {
-      "comment": "Show Waze map inside the theme (shared/waze.js): waze-on-cluster's status file (read every second) and its control socket (one short 'start' command, then closed). Paths from waze-on-cluster 0.9.3.",
-      "status": "/run/waze-on-cluster/status.json",
-      "control": "/dev/shm/waze-on-cluster/ctl.sock"
-    },
-    "_comment": "target panel: the whole 1920x720 instrument cluster, drawn over BMW's gauges. socketPath: cluster-render's documented default. utcOffsetMinutes: as in HUD Widgets (the clock box). tankLitres: the fuel gauge's full mark (the car sends litres, not the tank size; a G01 X3 holds 65). engine: the peak crank torque (Nm) and power (kW) the {{torquePct}} and {{powerPct}} tokens count from (an M40i: 500 Nm, 285 kW / 382 hp).",
+    "_comment": "socketPath: cluster-render's documented default. utcOffsetMinutes: leave null to use the head unit's own time zone; set it (e.g. -300 for EST) only if the HUD clock shows the wrong hour on the car. tankLitres: the fuel gauge's full mark (the car sends litres, not the tank size; a G01 X3 holds 65).",
     "dme": {
       "comment": "Boost from the engine unit (DME, ecu 18) over read-only UDS 0x22, only while the sport display sends no boost and a boost readout is shown. Absolute kPa, the outside air pressure (baro) is subtracted. Candidates tried in order, the first plausible one wins. From cauliflowermossgrape's car_vitals (MIT). Intake air temperature the same way (config.dme.intake, every 2 s, only while an intake readout shows); candidates from cruzen991/Cluster's signal table (MIT), unverified on this car.",
       "ecu": 18,
@@ -2005,10 +1537,6 @@
       ]
     },
     "tankLitres": 40,
-    "engine": {
-      "torqueNm": 300,
-      "powerKw": 135
-    },
     "ev": {
       "motorKw": 80,
       "engineKw": 135,

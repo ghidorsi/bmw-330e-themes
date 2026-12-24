@@ -1,10 +1,10 @@
 {
  "schemaVersion": 2,
- "name": "330e",
+ "name": "eDrive",
  "packWaste": 3,
  "theme": "e330",
  "mapLive": true,
- "_about": "Writes apps/cluster_themes/hud/layouts/e330.json, the 330e theme (python3 tools/gen_e330.py). Edit the generator, not this file.",
+ "_about": "Writes apps/phev_cluster/hud/layouts/e330.json, the eDrive theme (python3 tools/gen_e330.py). Edit the generator, not this file.",
  "widgets": [
   {
    "id": "bg",

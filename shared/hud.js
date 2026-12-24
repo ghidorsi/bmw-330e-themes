@@ -157,7 +157,7 @@
  *             3 s, a reply asked before a route change is dropped, no arrow while two phones claim a route, a direction
  *             the car's catalog doesn't name is a dot (never a guessed arrow), BMW's event list is asked once a second
  *             only while a route runs and a nav widget is up with the directions on, with a back-off after failures.
- *             nav.js and hud_nav.js are loaded only when a layout has a nav widget (Cluster Themes never does).
+ *             nav.js and hud_nav.js are loaded only when a layout has a nav widget (PHEV Cluster never does).
  *             Proven by Redline with CarPlay / Apple Maps only; Waze over CarPlay sends the car no turns.
  *             Any text or badge with "navHide": true is drawn empty while the nav widget shows a turn (a layout with no
  *             free corner puts the directions over something less needed then).
@@ -239,7 +239,7 @@
  * past the shift point and holds there; only while the car stands. Shift scoring keeps the car's own rpm.
  * Play demo (demo_script.js, the page's button): a scripted one-minute drive on the real HUD / cluster with a DEMO tag,
  * only while the car stands; it stops past 5 km/h of the car's own speed. this.car is its stand-in for the kit's Car.
- * Night colours (Cluster Themes "nightDim" on Auto): after sunset (sun.js, at _sunPlace(): the time zone's middle) a layout's own theme is
+ * Night colours (PHEV Cluster "nightDim" on Auto): after sunset (sun.js, at _sunPlace(): the time zone's middle) a layout's own theme is
  * built with its whites and greys at 60 %; the minute timer rebuilds at sunset and sunrise.
  *
  * Boost is a PUSH signal, not a diagnostic poll: tracing cauliflowermossgrape's
@@ -277,10 +277,10 @@ const DemoShow = require('./demo_script');
 const DEMO_AMBER = [255, 176, 40];      // the DEMO tag's colour
 const CAL_LAYOUTS = { grid: true, wincal: true, mapcal: true };
 // sharing the HUD with other kit apps (Redline, issue #4): kit/runtime/hud_claim.js, from cauliflowermossgrape's kit
-// (MIT). HUD Widgets is a "standing" app, like Cluster functions: it gives way while another app holds a fresh
+// (MIT). PHEV HUD is a "standing" app, like Cluster functions: it gives way while another app holds a fresh
 // claim, and says it is on so that app hands the HUD back at the car's switch-off.
 const { HudClaim } = require('./kit/hud_claim');
-const CLAIM_ID = 'idrive_hud_widgets';
+const CLAIM_ID = 'phev_hud';
 const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
@@ -305,7 +305,7 @@ const TEXT_MS = 200;             // text re-draws at most 5 times a second (what
 const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720] };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
 // a plug-in hybrid's eDrive mode (issue #31; the idea from FDX100's KurdBimmer Themes): its own theme when the driver
-// picked one ("In Hybrid" / "In Electric", Cluster Themes), else the drive mode's
+// picked one ("In Hybrid" / "In Electric", PHEV Cluster), else the drive mode's
 const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric' };
 const TYRE_CORNERS = ['FL', 'FR', 'RL', 'RR'];
 // the HUD's place (the page's Position tab): settings that move / scale the layers already there, no rebuild
@@ -334,7 +334,7 @@ const TILE_BAR = {
     ambient: { raw: 'ambient', min: -20, max: 45 }, gLat: { raw: 'gLat', min: 0, max: 1.2, z: 1, abs: true },
     gLong: { raw: 'gLong', min: 0, max: 1.2, z: 1, abs: true }, fuel: { raw: 'fuel', min: 0, max: 1 },
     evKw: { raw: 'evKw', min: -40, max: 80 }, evMotor: { raw: 'evKwPct', min: 0, max: 100 }, evEngine: { raw: 'iceKwPct', min: 0, max: 100 },
-    evTotal: { raw: 'totKw', min: 0, max: 215 }, evRange: { raw: 'evSoc', min: 0, max: 100 },
+    evTotal: { raw: 'totKwPct', min: 0, max: 100 }, evRange: { raw: 'evSoc', min: 0, max: 100 },
     range: { raw: 'range', min: 0, max: 700 }, hvSoc: { raw: 'hvSoc', min: 0, max: 100 },
 };
 const TILE_MAX = 14;       // half a flash: red, then the normal colour
@@ -358,7 +358,7 @@ const ROAD_DASH_M = 12;            // the Sport road: metres per dash and gap (s
 const CUE_TYPES = { lights: true, shiftbar: true, revbar: true, revarc: true, ribbon: true, mtach: true };
 // the shift-light test (page.js Alerts): rpm climbs from TEST_FROM to just past the shift point, then holds
 const TEST_FROM = 1500, TEST_CLIMB_MS = 2500, TEST_HOLD_MS = 1200;
-// night colours (Cluster Themes "nightDim"): after sunset the theme's whites and greys go to this brightness
+// night colours (PHEV Cluster "nightDim"): after sunset the theme's whites and greys go to this brightness
 const NIGHT_DIM = 0.6;
 // the car's display units (Vehicle statusNewCurrentUnitsStatusExt, as BMW's own x_call reads them; car_vitals, MIT)
 const PRESS_UNITS = { 1: 'BAR', 2: 'KPA', 3: 'PSI' }, TEMP_UNITS = { 1: 'C', 2: 'F' };
@@ -573,7 +573,7 @@ class HudApp {
         this.layoutSlots = [];           // the active layout's "slots"
         this.placed = [];                // every layer made for the layout: { c, ref, x, y, w, h } (where the layout puts it)
         this.mapLayout = false;          // the active layout has a map window (a widget with holeWhen "mapUp")
-        // the Waze map inside the theme (Cluster Themes, config.waze; waze.js): "mapUp" is on while it shows
+        // the Waze map inside the theme (PHEV Cluster, config.waze; waze.js): "mapUp" is on while it shows
         this.waze = this.config.waze ? new Waze(Object.assign({ dataDir: ctx.dataDir }, this.config.waze), this.log, () => this._guard('waze', () => {
             if (this.mapLayout && this.setting('mapUp') !== this.mapShown) { if (this.mapLive) this._mapLive(); else this._rebuild(); } else this._status();
         })) : null;
@@ -1083,7 +1083,7 @@ class HudApp {
             const now = Date.now();
             const wantBoost = hasBoost && this.needsBoost && now - this.boostFesAt >= FRESH_MS;
             const wantIntake = hasIntake && this.needsIntake && now - intakeAsk >= 2000;   // a temperature: every 2 s is plenty
-            const wantHv = this.needsHv && now - hvAsk >= (hvMiss >= 3 ? HV_RETRY_MS : HV_EVERY_MS);
+            const wantHv = this.needsHv && !this.ev.none && now - hvAsk >= (hvMiss >= 3 ? HV_RETRY_MS : HV_EVERY_MS);
             const wantKw = this.ev.due(now);
             const wantFuel = this.needsFuel && now - fuelAsk >= (fuelMiss >= 3 ? FUEL_RETRY_MS : FUEL_EVERY_MS);
             if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel && !wantKw)) return;
@@ -1445,7 +1445,7 @@ class HudApp {
         return sun.isNight(Date.now(), ...this._sunPlace()) ? 'night' : this.setting('dayTheme');
     }
 
-    /** Night colours now: Cluster Themes' "nightDim" on Auto, a theme of the layout's own, and the sun down. */
+    /** Night colours now: PHEV Cluster' "nightDim" on Auto, a theme of the layout's own, and the sun down. */
     _nightDim() {
         if (!this.ctx.settings.item('nightDim') || this.setting('nightDim') !== 'auto' || !this.layoutTheme) return false;
         return sun.isNight(Date.now(), ...this._sunPlace());

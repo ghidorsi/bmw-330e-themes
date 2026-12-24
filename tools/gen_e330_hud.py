@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes apps/idrive_hud_widgets/hud/layouts/e330.json, the HUD that goes with the 330e cluster theme (python3 tools/gen_e330_hud.py).
+"""Writes apps/phev_hud/hud/layouts/e330.json, the HUD that goes with the eDrive cluster theme (python3 tools/gen_e330_hud.py).
 
 Four faces by "toggle": "drv=..." (shared/ev.js). Inside the visible window x 120-680, y 100-380 and clear of BMW's own
 speed and signs (x 120-350, y 235-380): two rows top left, the small arc round (515, 236), the song under it.
 """
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'idrive_hud_widgets', 'hud')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_hud', 'hud')
 F = {n: json.load(open(os.path.join(ROOT, 'fonts', n + '.json'))) for n in ('e_mid', 'e_val', 'e_title', 'e_lab')}
 W, KIND = [], None
 
@@ -50,6 +50,6 @@ for KIND in ('electric', 'hybrid', 'sport', 'charge'):
     text('mid', 515, 262, 150, 'e_mid', '{{ev:kw}}' if kw else '{{gear}}', 'fg', **({'hotWhen': 'now'} if KIND == 'sport' else {}))
     if kw: text('mid_u', 515, 294, 80, 'e_lab', 'kW', 'dim')
 
-out = {'schemaVersion': 2, 'name': '330e', 'theme': 'e330', '_about': 'The HUD of the 330e cluster theme. Written by tools/gen_e330_hud.py; edit the generator, not this file.', 'widgets': W}
+out = {'schemaVersion': 2, 'name': 'eDrive', 'theme': 'e330', '_about': 'The HUD of the eDrive cluster theme. Written by tools/gen_e330_hud.py; edit the generator, not this file.', 'widgets': W}
 with open(os.path.join(ROOT, 'layouts', 'e330.json'), 'w') as f: f.write(json.dumps(out, indent=1, ensure_ascii=False) + '\n')
 print(len(W), 'widgets')

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Writes apps/cluster_themes/hud/layouts/e330.json, the 330e theme (python3 tools/gen_e330.py).
+"""Writes apps/phev_cluster/hud/layouts/e330.json, the eDrive theme (python3 tools/gen_e330.py).
 
 One layout, four faces picked by "toggle": "drv=..." (shared/ev.js): electric, hybrid, sport, charge.
 Grid (px): columns 130-510 | gauge centred on 960 | 1410-1790; baselines: big number 320, unit 366, rows 470 and 564,
 bottom edge 602, figures 628 / 656, the strip (clock, outside) 703. BMW's gear letter (x 1380-1460, y 660 on) stays free.
 """
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'cluster_themes', 'hud')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_cluster', 'hud')
 F = {n: json.load(open(os.path.join(ROOT, 'fonts', n + '.json'))) for n in ('e_hero', 'e_mid', 'e_big', 'e_val', 'e_title', 'e_lab')}
 W, KIND, N = [], None, 0
 
@@ -91,6 +91,6 @@ add('strip_cover_r', type='fill', **{'class': 'content'}, z=0, x=1460, y=660, w=
 text('strip_time', XL, 703, 120, 'e_lab', '{{time}}', 'dim', 'left', stripRow='l')
 text('strip_out', XR + CW, 703, 120, 'e_lab', '{{ev:outside}}', 'dim', 'right', stripRow='r')
 
-out = {'schemaVersion': 2, 'name': '330e', 'packWaste': 3, 'theme': 'e330', 'mapLive': True, '_about': __doc__.strip().split('\n')[0] + ' Edit the generator, not this file.', 'widgets': W}
+out = {'schemaVersion': 2, 'name': 'eDrive', 'packWaste': 3, 'theme': 'e330', 'mapLive': True, '_about': __doc__.strip().split('\n')[0] + ' Edit the generator, not this file.', 'widgets': W}
 with open(os.path.join(ROOT, 'layouts', 'e330.json'), 'w') as f: f.write(json.dumps(out, indent=1, ensure_ascii=False) + '\n')
 print(len(W), 'widgets')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the plug-in hybrid cluster themes, apps/cluster_themes/hud/layouts/<name>.json (python3 tools/gen_themes.py).
+"""Writes the plug-in hybrid cluster themes, apps/phev_cluster/hud/layouts/<name>.json (python3 tools/gen_themes.py).
 
 Every theme is a function that draws its faces, one per kind of driving ("toggle": "drv=electric" / hybrid / sport, shared/ev.js);
 
@@ -7,7 +7,7 @@ Sport and Electric faces of their own are s_<theme> and e_<theme> further down; 
 Keep clear: above the hood line, y 660 down is the strip (clock, outside), BMW's gear letter x 1380-1460 stays free.
 """
 import json, math, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'cluster_themes', 'hud')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_cluster', 'hud')
 _f = {}
 def font(n):
     if n not in _f: _f[n] = json.load(open(os.path.join(ROOT, 'fonts', n + '.json')))
@@ -84,7 +84,7 @@ class Theme:
            'fuel': ('{{L:petrol}}', '{{ev:fuelRange}}', 'fuel', 0, 1, 'fg'), 'motor': ('{{L:electric}}', '{{ev:motor}}', 'evKwPct', 0, 100, 'ev'),
            'engine': ('{{L:petrol}}', '{{ev:engine}}', 'iceKwPct', 0, 100, 'gas'), 'kw': ('{{L:epower}}', '{{ev:kwU}}', 'evKw', -40, 80, 0),
            'oil': ('{{L:oil}}', '{{ev:oil}}', 'oil', 40, 150, 0), 'water': ('{{L:coolantW}}', '{{ev:coolant}}', 'coolant', 40, 130, 0),
-           'boost': ('{{L:boostW}}', '{{ev:boost}}', 'boost', 0, 1.6, 0), 'total': ('{{L:combined}}', '{{ev:totalU}}', 'totKw', 0, 215, 0)}
+           'boost': ('{{L:boostW}}', '{{ev:boost}}', 'boost', 0, 1.6, 0), 'total': ('{{L:combined}}', '{{ev:totalU}}', 'totKwPct', 0, 100, 0)}
     def rowsat(self, x, base, w, step, *keys):
         for i, k in enumerate(keys):
             l, v, s, lo, hi, c = self.ROW[k]

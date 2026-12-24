@@ -1,6 +1,6 @@
 'use strict';
 /**
- * HUD Widgets: custom widgets on the iDrive 7 windshield HUD, drawn through cluster-render.
+ * PHEV HUD: custom widgets on the iDrive 7 windshield HUD, drawn through cluster-render.
  *
  * The center screen is the app's own page (shared/page.js, a canvas screen): the layouts with their
  * pictures, which drive mode shows which, and the settings. Each choice is saved in the app's data/settings.json
@@ -40,7 +40,7 @@ mgu.run({
             title: ctx.spec.title, what: 'HUD',
             look: { name: 'Layouts', style: 'cards', tags: { e330: 'híbrido plug-in', tiles: 'blocos', twin: 'ponteiro', shift: 'arco de luzes', horizon: 'linha', trip: 'meio arco', circuit: 'marcha · luzes', flow: 'fluxo de energia', music: 'capa · música', night: 'vermelho noturno', calm: 'só o número', eighties: 'digital', blades: 'lâminas', vinyl: 'disco', road: 'estrada', tape: 'fita', eclipse: 'anel de luz', mycar: 'carro', daily: 'gear · clock · oil', sport: 'rev bar · temps · boost', redline: 'shift lights · shift score', minimal: 'round BMW speed', shiftonly: 'lights · gear', boost: 'boost · peak', warmup: 'oil · coolant · intake', track: 'lights · G-meter', cruise: 'range · trip', retro: 'amber digital', mview: 'rev band · km/h', vector: 'lights · now playing' } },
             tabs: ['look', 'readouts', 'position', 'colours', 'alerts', 'gmeter', 'settings'],
-            settings: ['language', 'evRangeFull', 'units', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showClock', 'showOil', 'showCoolant', 'showBoost', 'autoStart', 'demo'],
+            settings: ['language', 'carKind', 'evRangeFull', 'units', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showClock', 'showOil', 'showCoolant', 'showBoost', 'autoStart', 'demo'],
             // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
             modeCheck: ['HMI', 'MDrive', 'Sport2'],
         }).start();

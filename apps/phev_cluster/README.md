@@ -1,25 +1,24 @@
-# Cluster Themes
+# PHEV Cluster
 
-<img src="icon.png" width="72" align="left" alt="Cluster Themes icon">
+<img src="icon.png" width="72" align="left" alt="PHEV Cluster icon">
 
-Redraws the whole instrument cluster in a theme of your choice. Open **Cluster Themes** from the apps menu on the center screen: its own page has the themes with pictures, the readouts, the badge, the Waze map, warnings and settings.
+Redraws the whole instrument cluster in a theme of your choice. Open **PHEV Cluster** from the apps menu on the center screen: its own page has the themes with pictures, the readouts, the badge, the Waze map, warnings and settings.
 
 <p align="center"><img src="../../docs/images/cluster-gt3.gif" width="900" alt="GT3 race dash"></p>
-
-<p align="center"><img src="../../docs/images/page-cluster-themes.png" width="900" alt="The Cluster Themes page on the center screen"></p>
 
 ## Themes
 
 Every theme fills the cluster and shows its own clock, range and outside temperature along the bottom, in the theme's style. Only BMW's gear letter at the bottom right stays uncovered: when a theme covers it, BMW draws a black box over the theme (issue #5). Every theme shows the drive mode (Comfort, Sport and so on) next to the gear. On M cars and some others, like the G22 4 Series, BMW still draws two boxes; turn on Leave BMW's bottom strip clear and the theme ends just above BMW's strip, which then shows BMW's own clock, range and outside temperature.
 
-### 330e
+### eDrive
 
 For a plug-in hybrid, in Portuguese (English and Spanish in Settings). Made by `tools/gen_e330.py`; values in `shared/ev.js`.
 
 - **Middle:** one arc for both motors: charging, electric power up to the electric motor's limit at the top, then full power.
 - **Electric:** battery, electric range and kW. **Hybrid:** what each motor gives, and the gear. **Sport:** big gear, total power, shift lights. **Plugged in:** a big battery with the time left.
 - **Right:** the Waze map when it is on, else total power; the song's title and artist.
-- **Not checked on a 330e yet:** the battery's power reading (seen on an X5 45e). Electric range is an estimate: charge x the "electric range when full" setting.
+- **Settings, Car** sets the power gauges' scale: 330e, 530e, X3 30e; 545e, 745e; X5 45e; or Not a hybrid (the engine alone, electric readings show `--`).
+- **Not checked on a car yet:** the battery's power reading (Redline's, seen on an X5 45e). Electric range is an estimate: charge x the "electric range when full" setting.
 
 ### The other plug-in hybrid themes
 
@@ -150,7 +149,7 @@ More themes are on the way.
 - **Change with SPORT / COMFORT / ECO PRO** (on by default): the cluster follows the drive mode buttons, with a theme for each mode. Out of the box, Sport shows GT3, and Comfort and Eco Pro show BMW's own cluster. Until the car reports a mode, the plain theme setting is used.
 - **M cars:** Efficient, Sport and Sport+ from M Setup switch the theme too.
 - **Plug-in hybrids:** Sport and Sport Plus switch to your Sport theme; Hybrid, Electric and Battery Control count as Comfort, and Hybrid Eco Pro as Eco Pro. You can also give Hybrid and Electric themes of their own (In Hybrid, In Electric on the Themes tab); Battery Control counts as Hybrid there.
-- **With HUD Widgets:** on cluster-render 0.5.1 and newer, a cluster theme and a HUD layout show at the same time. On older cluster-render they share one screen slot and take turns: pick a theme while the HUD is on and the page asks whether to turn HUD Widgets off, and it asks the same the other way round.
+- **With PHEV HUD:** on cluster-render 0.5.1 and newer, a cluster theme and a HUD layout show at the same time. On older cluster-render they share one screen slot and take turns: pick a theme while the HUD is on and the page asks whether to turn PHEV HUD off, and it asks the same the other way round.
 
 ## Settings
 
@@ -186,7 +185,7 @@ More themes are on the way.
 
 ## Requirements
 
-[cluster-render](https://github.com/robertnisipeanu/idrive-apps), installed from the `robertnisipeanu/idrive-apps` Store source. Version 0.5.1 or newer lets the theme show together with HUD Widgets.
+[cluster-render](https://github.com/robertnisipeanu/idrive-apps), installed from the `robertnisipeanu/idrive-apps` Store source. Version 0.5.1 or newer lets the theme show together with PHEV HUD.
 
 ## On the car
 

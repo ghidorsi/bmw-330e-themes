@@ -1,12 +1,21 @@
-<h1 align="center">BMW 330e Themes</h1>
+<h1 align="center">PHEV Cluster and PHEV HUD</h1>
 
-<p align="center">Instrument cluster and head-up display themes for the BMW 330e plug-in hybrid with iDrive 7 (MGU).<br>A fork of <a href="https://github.com/bimmer-lab/apps">bimmer-lab/apps</a>.</p>
+<p align="center">Instrument cluster and head-up display themes for BMWs with iDrive 7 (MGU), made first of all for the eDrive plug-in hybrids.<br>Built on <a href="https://github.com/bimmer-lab/apps">bimmer-lab/apps</a>.</p>
 
-<p align="center"><img src="docs/images/330e-modes-horizon.png" width="900" alt="The Horizonte theme in Electric, Hybrid, Sport and Charging"></p>
+<p align="center"><img src="docs/images/phev-modes-horizon.png" width="900" alt="The Horizonte theme in Electric, Hybrid, Sport and Charging"></p>
 
 > **Not run in a car yet.** Everything here has only been tested on the Mac test bench. The pictures are from the bench, with made-up values.
 
-## What this fork adds
+## Which cars
+
+| Car | What you get |
+| --- | --- |
+| **330e, 530e, X3 30e, 545e, 745e, X5 45e** | Everything below. Pick your car in **Settings, Car**, so the power gauges use the right scale. |
+| **Other BMWs with iDrive 7** | Pick **Not a hybrid**. The hybrid themes work with the engine alone, and electric readings show `--`. The themes from the original project, such as GT3, M, Sport and Dyno, don't need a battery and suit these cars better. |
+
+The project started with a 2022 330e. The electric readings may differ from one model to another, and none has been confirmed with these apps yet.
+
+## What is in it
 
 - **21 cluster themes for a plug-in hybrid**, each with its own Electric, Hybrid, Sport and Charging screens. They change with the car's drive mode, and when you plug in.
 - **18 matching HUD layouts.** The four tile themes share one.
@@ -18,11 +27,11 @@
 
 The original themes (GT3, M, Dyno, Rally and the others) are still here. The holiday editions were removed.
 
-## The 330e theme
+## The eDrive theme
 
 This is the default. One arc covers both motors: charging, electric power up to the electric motor's limit at the top, then full power.
 
-<p align="center"><img src="docs/images/330e-theme.png" width="900" alt="The 330e theme in Electric, Hybrid, Sport and Charging"></p>
+<p align="center"><img src="docs/images/phev-theme.png" width="900" alt="The eDrive theme in Electric, Hybrid, Sport and Charging"></p>
 
 ## All the other themes
 
@@ -54,20 +63,20 @@ The road and the car are drawings. Nothing around the car is measured, so no dri
 <details>
 <summary><b>See all 20 in every mode</b></summary>
 <br>
-<p align="center"><img src="docs/images/330e-all-themes.png" width="900" alt="Twenty themes in Electric, Hybrid, Sport and Charging"></p>
+<p align="center"><img src="docs/images/phev-all-themes.png" width="900" alt="Twenty themes in Electric, Hybrid, Sport and Charging"></p>
 </details>
 
 ## Head-up display
 
 Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear is much larger, next to the revs and the total power. BMW's own speed and signs keep their place.
 
-<p align="center"><img src="docs/images/330e-huds.png" width="900" alt="Seventeen HUD layouts in Hybrid and Sport"></p>
+<p align="center"><img src="docs/images/phev-huds.png" width="900" alt="Seventeen HUD layouts in Hybrid and Sport"></p>
 
 ## What still needs a car
 
-- **Electric power (kW)** has not been confirmed on a 330e. The method has been seen working on an X5 45e. If the car doesn't answer, the reading shows `--`, and so does total power.
-- **Electric range** is an estimate: the battery charge times the "electric range when full" setting (40 km by default).
-- **Tyre pressure and temperature** have not been checked on a 330e.
+- **Electric power (kW)** has not been confirmed with these apps on any car. The method has been seen working on an X5 45e, in the Redline app. If the car doesn't answer, the reading shows `--`, and so does total power.
+- **Electric range** is an estimate: the battery charge times the "electric range when full" setting (40 km by default). Set it to your car's own range.
+- **Tyre pressure and temperature** have not been checked on a plug-in hybrid.
 - **Turn arrows on the HUD** come from BMW's own navigation, not from Waze.
 - **Album covers** are not available. A music note is shown instead.
 
@@ -77,17 +86,17 @@ You need an iDrive 7 (MGU) head unit with the community MGU Store.
 
 1. Install **cluster-render** first, from the `robertnisipeanu/idrive-apps` Store source. The apps draw through it. Use version 0.8.2 or newer for the Waze map window.
 2. In the Store, go to **Settings, Add source** and enter **`ghidorsi/bmw-330e-themes`**.
-3. Install **Cluster Themes** and **HUD Widgets** from this source. They use the same app ids as the bimmer-lab originals, so use one version or the other, not both.
+3. Install **PHEV Cluster** and **PHEV HUD** from this source. They have their own app ids, so they install next to bimmer-lab's Cluster Themes and HUD Widgets. Only let one cluster app and one HUD app draw at a time: pick **Off** in the others.
 4. For Waze on the cluster, also install robertnisipeanu's **Maps on cluster**.
 5. Open each app from the center screen's apps menu to choose a theme. A theme is saved for each drive mode, so to use the same one everywhere, pick it for Comfort, Sport and Eco Pro.
-6. Set your time zone, language and "electric range when full" in **Settings**.
+6. Set your car, language, "electric range when full" and time zone in **Settings**.
 
-Installing from this fork has not been tried yet.
+Installing from this source has not been tried yet.
 
 ## Try it on a Mac
 
 ```sh
-node bench/server.js cluster_themes    # the cluster; open http://localhost:8078
+node bench/server.js phev_cluster    # the cluster; open http://localhost:8078
 node bench/server.js                   # the HUD
 ```
 
@@ -97,13 +106,13 @@ See [docs/DEVELOPING.md](docs/DEVELOPING.md) for how the project works.
 | --- | --- | --- |
 | Cluster layouts | `tools/gen_themes.py` | `python3 tools/gen_themes.py` |
 | HUD layouts | `tools/gen_themes_hud.py` | `python3 tools/gen_themes_hud.py` |
-| The 330e theme | `tools/gen_e330.py`, `tools/gen_e330_hud.py` | the same file, with `python3` |
+| The eDrive theme | `tools/gen_e330.py`, `tools/gen_e330_hud.py` | the same file, with `python3` |
 | Colours | `shared/phev_themes.js` | |
 | Gauges | `shared/pieces.js` | |
 | Words | `shared/lang.js` | |
-| Hybrid readings | `shared/ev.js` | |
+| Hybrid readings and each car's power | `shared/ev.js` | |
 
-More about each app: [Cluster Themes](apps/cluster_themes/README.md) and [HUD Widgets](apps/idrive_hud_widgets/README.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
+More about each app: [PHEV Cluster](apps/phev_cluster/README.md) and [PHEV HUD](apps/phev_hud/README.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Use at your own risk
 
@@ -117,7 +126,7 @@ These are unofficial hobby apps. They are not made, approved or supported by BMW
 
 ## Credits
 
-- [bimmer-lab/apps](https://github.com/bimmer-lab/apps): the project this is built on, including the drawing engine, the test bench and the original themes.
+- [bimmer-lab/apps](https://github.com/bimmer-lab/apps): the project this one is forked from, including the drawing engine, the test bench and the original themes.
 - [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps): the MGU App Kit (MIT) the apps are built on, and the Redline app that the shift scoring and the hybrid battery's power reading (`shared/ev.js`) come from (Redline's HUD by [@biscotit](https://github.com/biscotit)).
 - [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps): cluster-render, which draws on the HUD and the cluster, and Maps on cluster.
 - Typefaces: Barlow, Michroma, Orbitron, Outfit and DSEG (SIL Open Font License).

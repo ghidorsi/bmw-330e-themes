@@ -27,7 +27,7 @@ APPS = os.path.join(HERE, '..', 'apps')
 UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 DIGITS = '0123456789'
 LOWER = 'abcdefghijklmnopqrstuvwxyz'
-# HUD Widgets, fitted to the part of the 800x480 HUD the driver can see (485x278 from the Nov 5 2026 grid
+# PHEV HUD, fitted to the part of the 800x480 HUD the driver can see (485x278 from the Nov 5 2026 grid
 # photo; 560x280 since Nov 9, the sizes stayed): hero 140 -> 96, big 42 -> 34, mid 30 -> 24; label and small stay, BMW's own "mph" is that size.
 HUD_FONTS = [
     # name, file, px size, characters
@@ -43,7 +43,7 @@ HUD_FONTS = [
     ('np_title', 'BarlowSemiCondensed-SemiBold.ttf', 22, ''.join(chr(i) for i in range(32, 127))),
     ('np_small', 'Barlow-Medium.ttf', 16, ''.join(chr(i) for i in range(32, 127))),
 ]
-# Cluster Themes, 1920x720 LCD. GT3: the race-dash look, Barlow Condensed.
+# PHEV Cluster, 1920x720 LCD. GT3: the race-dash look, Barlow Condensed.
 CLUSTER_FONTS = [
     ('gear', 'BarlowCondensed-Bold.ttf', 330, DIGITS + 'PRND-'),
     ('big', 'BarlowCondensed-Bold.ttf', 124, DIGITS + '.:-'),   # 124: "20.3 PSI" fits a 280 px box beside the hood; ':' for a clock in a readout slot
@@ -108,7 +108,7 @@ CLUSTER_FONTS = [
     ('b_gear', 'Outfit[wght].ttf', 32, DIGITS + 'PRNDSM-', 0, 'SemiBold'),
     ('b_scale', 'Outfit[wght].ttf', 20, DIGITS, 0, 'Medium'),
 ]
-FONTS = {'idrive_hud_widgets': HUD_FONTS, 'cluster_themes': CLUSTER_FONTS}
+FONTS = {'phev_hud': HUD_FONTS, 'phev_cluster': CLUSTER_FONTS}
 PAD = 2
 ATLAS_W = 1024
 

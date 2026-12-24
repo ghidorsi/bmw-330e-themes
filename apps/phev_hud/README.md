@@ -1,16 +1,14 @@
-# HUD Widgets
+# PHEV HUD
 
-<img src="icon.png" width="72" align="left" alt="HUD Widgets icon">
+<img src="icon.png" width="72" align="left" alt="PHEV HUD icon">
 
-Puts your own readouts on the windshield HUD: gear, a shift bar, boost, oil and coolant temperatures, a clock, or any car sensor you pick. BMW's HUD already shows the speed, so these layouts leave it out. Open **HUD Widgets** from the apps menu on the center screen and set it up on its page.
+Puts your own readouts on the windshield HUD: gear, a shift bar, boost, oil and coolant temperatures, a clock, or any car sensor you pick. BMW's HUD already shows the speed, so these layouts leave it out. Open **PHEV HUD** from the apps menu on the center screen and set it up on its page.
 
 <p align="center"><img src="../../docs/images/hud-redline.gif" width="600" alt="Redline layout"></p>
 
-<p align="center"><img src="../../docs/images/page-hud-layouts.png" width="900" alt="The HUD Widgets page on the center screen"></p>
-
 ## Layouts
 
-**330e** goes with the 330e cluster theme: the same arc in small, two readings that change with the drive mode, and the song (`tools/gen_e330_hud.py`). Seventeen more go with the other plug-in hybrid themes (the four tile themes share **Blocos**), made by `tools/gen_themes_hud.py`. BMW's turn arrow takes the two readings' place while a route runs.
+**eDrive** goes with the eDrive cluster theme: the same arc in small, two readings that change with the drive mode, and the song (`tools/gen_e330_hud.py`). Seventeen more go with the other plug-in hybrid themes (the four tile themes share **Blocos**), made by `tools/gen_themes_hud.py`. BMW's turn arrow takes the two readings' place while a route runs.
 
 <table align="center">
   <tr>
@@ -114,9 +112,9 @@ While a route runs, the next turn shows in a corner of the layout: an arrow, its
 
 - **Off (BMW's own HUD):** the first card on the Layouts tab. Tap it and the app draws nothing in any drive mode, so BMW's HUD comes back.
 - **Change with SPORT / COMFORT / ECO PRO** (on by default): the HUD follows the drive mode buttons, with a layout for each mode. Out of the box, Comfort shows Daily, and Sport and Eco Pro hand the HUD back to BMW. In Sport, BMW's own HUD adds its rev band bottom left, next to its speed; every layout leaves that corner empty, so any layout can be used in Sport too. Until the car reports a mode, the plain layout setting is used.
-- **With Redline:** while Redline holds the HUD, HUD Widgets draws nothing and the status line says so. It comes back by itself when Redline lets go, and Redline hands the HUD back when the car is switched off.
+- **With Redline:** while Redline holds the HUD, PHEV HUD draws nothing and the status line says so. It comes back by itself when Redline lets go, and Redline hands the HUD back when the car is switched off.
 - **M cars:** the Efficient, Sport and Sport+ modes of M cars are not recognised yet, so the layout doesn't change with them. The last line of the Settings tab shows the value your car sends; please post it in an issue so it can be added.
-- **With Cluster Themes:** on cluster-render 0.5.1 and newer, a HUD layout and a cluster theme show at the same time. On older cluster-render they share one screen slot and take turns: pick a layout while a cluster theme is on and the page asks whether to turn the theme off, and it asks the same the other way round.
+- **With PHEV Cluster:** on cluster-render 0.5.1 and newer, a HUD layout and a cluster theme show at the same time. On older cluster-render they share one screen slot and take turns: pick a layout while a cluster theme is on and the page asks whether to turn the theme off, and it asks the same the other way round.
 
 ## Settings
 

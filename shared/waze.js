@@ -1,6 +1,6 @@
 'use strict';
 /**
- * waze.js - "Show Waze map inside the theme" (Cluster Themes, page.js Map tab).
+ * waze.js - "Show Waze map inside the theme" (PHEV Cluster, page.js Map tab).
  *
  * robertnisipeanu's waze-on-cluster draws the phone's map on cluster-render's "map" target by default: the KOMBI
  * slot UNDER BMW's gauges, so BMW's own map-view readouts (speed, consumption, badge) always sit over it and a

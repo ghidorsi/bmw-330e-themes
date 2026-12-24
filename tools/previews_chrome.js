@@ -2,14 +2,14 @@
 'use strict';
 /**
  * previews_chrome.js - tools/previews.py for a Mac without Pillow: the theme pictures of the settings page, shot and scaled in
- * headless Chrome. The app's bench must be running (BENCH_PORT=8078 node bench/server.js cluster_themes):
- *   node tools/previews_chrome.js <cluster_themes|idrive_hud_widgets> <port> <layout> ...
+ * headless Chrome. The app's bench must be running (BENCH_PORT=8078 node bench/server.js phev_cluster):
+ *   node tools/previews_chrome.js <phev_cluster|phev_hud> <port> <layout> ...
  * Writes apps/<app>/hud/previews/<layout>.json. Changes the bench's settings (not the app's). Needs Node 22 or later.
  */
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const [app, port, ...names] = process.argv.slice(2);
-const panel = app === 'cluster_themes';
+const panel = app === 'phev_cluster';
 const W = panel ? 1920 : 800, H = panel ? 720 : 480;
 // name: [crop x, y, w, h, picture w, h] (as tools/previews.py)
 const PICS = panel ? { big: [0, 0, 1920, 720, 888, 333], small: [0, 0, 1920, 720, 280, 105] }

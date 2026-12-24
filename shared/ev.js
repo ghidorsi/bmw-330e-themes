@@ -1,11 +1,11 @@
 'use strict';
 /**
- * ev.js - a plug-in hybrid's electric side (built for a 330e), for hud.js.
+ * ev.js - a plug-in hybrid's electric side (330e, 530e, 545e, 745e, X3 30e, X5 45e: the "carKind" setting), for hud.js.
  *
  *   kind()      what the layout is drawn for: 'electric', 'hybrid', 'sport' (the drive mode) or 'charge' (plugged in).
  *               Layout widgets use it as "toggle": "drv=electric".
  *   raw(name)   evKw (kW, + the battery drives, - it is charged), iceKw, totKw, evSoc (%), evKwPct / iceKwPct (0..100 of
- *               each motor's peak), evAngle (the 330e gauge: degrees clockwise from 12 o'clock)
+ *               each motor's peak), evAngle (the eDrive theme's gauge: degrees clockwise from 12 o'clock)
  *   token(tok)  the texts, below
  *
  * Battery power is read-only UDS 22 from the battery unit (SME, 0x07): pack voltage x current, as Redline and eDrive read
@@ -27,8 +27,15 @@ const VOLTS = [
 const AMPS = { ecu: SME, did: 'DD69', bytes: 4, factor: 0.01, signed: true, min: -800, max: 800, timeoutMs: 600 };
 const ASK_MS = 400, RETRY_MS = 5000, NEVER_MS = 60000, STALE_MS = 3000;
 const CHARGE_AFTER_MS = 3000, CHARGE_GONE_MS = 10000;
-// peak power of the 330e (G20): electric motor 80 kW, engine 135 kW, both 215 kW; battery about 10.4 kWh usable
+// each family's peak power in kW (electric motor, engine, both) from BMW's press data, and the battery's usable kWh, a
+// guess for all but the X5 (BMW gives 12.0 gross; only the "full in" time while charging uses it). "carKind" setting;
+// "none": no electric side, the engine's scale is config.engine's peak.
 const DEF = { motorKw: 80, engineKw: 135, totalKw: 215, batteryKwh: 10.4 };
+const CARS = {
+    four: DEF,
+    six: { motorKw: 80, engineKw: 210, totalKw: 290, batteryKwh: 10.4 },
+    x5: { motorKw: 83, engineKw: 210, totalKw: 290, batteryKwh: 21.6 },
+};
 const CV = 1.35962, HP = 1.34102;
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -44,7 +51,6 @@ class Ev {
     /** hud: the HudApp (its car, setting(), driveMode, config, _raw). */
     constructor(hud) {
         this.hud = hud;
-        this.c = Object.assign({}, DEF, hud.config.ev || {});
         this.kw = null; this.kwAt = 0;          // the last reading
         this.kwF = null;                        // smoothed, for the needle and the texts
         this.need = false;                      // a shown widget uses the battery's power
@@ -53,10 +59,19 @@ class Ev {
         this.chargeSince = 0; this.chargeSeen = 0; this.charging = false; this.socStart = null;
     }
 
+    /** The car's peaks, by the "carKind" setting. */
+    get c() {
+        const k = this.hud.setting('carKind');
+        if (k === 'none') { const p = (this.hud.config.engine || {}).powerKw || 285; return Object.assign({}, DEF, { engineKw: p, totalKw: p }); }
+        return CARS[k] || DEF;
+    }
+    /** A car without an electric side: the engine's power is the total, and the battery unit is never asked. */
+    get none() { return this.hud.setting('carKind') === 'none'; }
+
     /** A reading of the battery's power in kW (+ it drives); hud.js's unit loop, or the bench. */
     feed(kw) { this.kw = kw; this.kwAt = Date.now(); }
 
-    due(now) { return this.need && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : NEVER_MS) : ASK_MS); }
+    due(now) { return this.need && !this.none && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : NEVER_MS) : ASK_MS); }
     /** One reading over the kit's read-only link (rd: a DidReader). */
     async read(rd) {
         this.ask = Date.now();
@@ -77,6 +92,7 @@ class Ev {
     /** The demo drive has one engine only: share the power its speed needs between the two motors, by drive mode. */
     _demoSplit() {
         const d = this.hud.car.data(), v = Math.max(0, d.speed || 0) / 3.6;
+        if (this.none) return [0, Math.max(0, Math.min(this.c.engineKw, (1700 * 9.81 * (d.gLong || 0) + 200 + 0.4 * v * v) * v / 1000))];
         const p = (1900 * 9.81 * (d.gLong || 0) + 200 + 0.4 * v * v) * v / 1000, k = this._mode();
         if (p < 0) return [Math.max(-40, p * 0.6), 0];
         const share = k === 'electric' ? 1 : k === 'sport' ? 0.37 : 0.3;
@@ -90,6 +106,7 @@ class Ev {
     kind() { return this.charging ? 'charge' : this._mode(); }
 
     _evNow() {
+        if (this.none) return null;
         if (this._demo()) return this._demoSplit()[0];
         return isNum(this.kw) && Date.now() - this.kwAt < STALE_MS ? this.kw : null;
     }
@@ -111,7 +128,7 @@ class Ev {
 
     raw(name) {
         const h = this.hud, ev = this.kwF;
-        if (name === 'evSoc') return h._raw('hvSoc');
+        if (name === 'evSoc') return this.none ? null : h._raw('hvSoc');
         if (name === 'evKw') return ev;
         if (name === 'evKwPct') return isNum(ev) ? Math.max(0, ev) / this.c.motorKw * 100 : null;
         const ice = () => {
@@ -121,7 +138,8 @@ class Ev {
         };
         if (name === 'iceKw') return ice();
         if (name === 'iceKwPct') { const v = ice(); return isNum(v) ? v / this.c.engineKw * 100 : null; }
-        if (name === 'totKw') { const v = ice(); return isNum(v) && isNum(ev) ? v + Math.max(0, ev) : null; }   // half of it is no total
+        if (name === 'totKwPct') { const v = this.raw('totKw'); return isNum(v) ? v / this.c.totalKw * 100 : null; }
+        if (name === 'totKw') { const v = ice(); if (this.none) return v; return isNum(v) && isNum(ev) ? v + Math.max(0, ev) : null; }   // half of it is no total
         if (name === 'evAngle') { const t = this.raw('totKw'); return isNum(t) ? angle(ev || 0, t, this.c) : null; }
         return null;
     }
@@ -140,7 +158,7 @@ class Ev {
 
     /** {{ev:<what>}}: the value with its unit, ready to draw. */
     token(what) {
-        const h = this.hud, soc = h._raw('hvSoc');
+        const h = this.hud, soc = this.raw('evSoc');
         switch (what) {
             case 'soc': return isNum(soc) ? Math.round(soc) + '%' : '--';
             case 'range': return this._dist(this._km(soc));
@@ -153,7 +171,8 @@ class Ev {
             case 'rpm': return isNum(h._raw('rpm')) ? h._token('rpm') + ' rpm' : '--';
             case 'boost': { const v = h._token('boost'); return v === '--' ? v : v + ' ' + lang.unit(h._token('u:pressure')); }
             case 'coolant': { const v = h._token('coolant'); return v === '--' ? v : v + ' ' + h._token('u:temp'); }
-            case 'mode': return h._token('L:' + (this._mode() === 'sport' ? 'sport' : this._mode()));
+            case 'mode': if (this.none && this._mode() === 'hybrid') return h.driveMode === 'eco' ? 'Eco Pro' : 'Comfort';
+                return h._token('L:' + (this._mode() === 'sport' ? 'sport' : this._mode()));
             case 'kw': { const v = this.kwF; return isNum(v) ? String(Math.round(v) || 0) : '--'; }
             case 'motor': return this._pw(isNum(this.kwF) ? Math.max(0, this.kwF) : null) + ' ' + this._unit();
             case 'engine': return this._pw(this.raw('iceKw')) + ' ' + this._unit();
@@ -183,4 +202,5 @@ class Ev {
 
 Ev.angle = angle;
 Ev.DEF = DEF;
+Ev.CARS = CARS;
 module.exports = Ev;

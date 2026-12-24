@@ -1,6 +1,6 @@
 'use strict';
 /**
- * screen.js - Cluster Themes and HUD Widgets share one screen (cluster-render shows the cluster panel and the HUD
+ * screen.js - PHEV Cluster and PHEV HUD share one screen (cluster-render shows the cluster panel and the HUD
  * under one scene, never both at once), so the two apps tell each other what they show.
  *
  * Each app writes <dir>/<me>.json about every 2 s: { on, claim, at }. "on": it is drawing a theme or layout now.
@@ -13,16 +13,16 @@
  * once: while either app sees that in cluster-render's status ("apart" in its file), neither steps aside (Nov 11 2026).
  * A claim that was already there when we started is not acted on (it is old news).
  *
- *   dir: /dev/shm/bimmer-lab (0777: the two apps may run as different users); env SCREEN_DIR on the Mac bench.
+ *   dir: /dev/shm/phev-themes (0777: the two apps may run as different users); env SCREEN_DIR on the Mac bench.
  * Plain Node 8 (the car's 8.16.2).
  */
 const fs = require('fs');
 const path = require('path');
 
-const DIR = '/dev/shm/bimmer-lab';
+const DIR = '/dev/shm/phev-themes';
 const BEAT_MS = 2000;
 const FRESH_MS = 7000;           // the other app's file older than this: it isn't running
-const NAMES = { cluster: 'Cluster Themes', hud: 'HUD Widgets' };
+const NAMES = { cluster: 'PHEV Cluster', hud: 'PHEV HUD' };
 
 class Screen {
     /**

@@ -2,9 +2,14 @@
 
 Newest first. Dates are when the build was pushed.
 
-## Dec 24 2026 (this fork)
+## Dec 24 2026
 
-- **BMW 330e themes:** the 330e theme and twenty more for the cluster, each with Electric, Hybrid, Sport and Charging screens, and matching HUD layouts. Portuguese by default, with English and Spanish. The holiday editions were removed. The app version numbers are still bimmer-lab's. Not yet tested on a car.
+- **PHEV Cluster 0.1.0, PHEV HUD 0.1.0:** the first version as apps of their own, forked from bimmer-lab's Cluster Themes 0.19.11 and HUD Widgets 0.15.10. They have new app ids (`phev_cluster`, `phev_hud`) and icons, so they install next to the originals. Not yet tested on a car.
+- **Themes for plug-in hybrids:** the eDrive theme and twenty more for the cluster, each with Electric, Hybrid, Sport and Charging screens, and matching HUD layouts. Portuguese by default, with English and Spanish. The holiday editions were removed.
+- **Car setting:** 330e, 530e, X3 30e; 545e, 745e; X5 45e; or Not a hybrid. It sets the scale of the power gauges. Without a hybrid battery, total power is the engine's.
+- **The apps' own pages:** the themes and layouts are in pages with arrows, long lists open in columns, and names with accents show correctly.
+
+The entries below are bimmer-lab's, from before the fork.
 
 ## Nov 28 2026
 

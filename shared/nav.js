@@ -2,7 +2,7 @@
 /**
  * Ported from cauliflowermossgrape/idrive7-apps Redline (MIT), directions by its authors
  * (apps/redline/nav.js at 23ead63, with the subscription and query part of apps/redline/navlog.js).
- * HUD Widgets' "nav" widget (hud.js) draws what this file says to show; hud_nav.js draws the picture.
+ * PHEV HUD' "nav" widget (hud.js) draws what this file says to show; hud_nav.js draws the picture.
  *
  * The data side: what BMW's guidance service says about the next turn and the lanes, decoded into one small object
  * the HUD draws. Read-only: subscriptions and one query method (GuidanceEventList.queryContent), never a write.
@@ -41,7 +41,7 @@
  * changed hands is dropped; no arrow while two phones claim a route; a direction the car's catalog doesn't name is
  * the "follow the route" dot, never a guessed arrow; the event list is asked once a second only while a route runs
  * and the directions are wanted (probe below), with a back-off after failures. view() also works out Redline's
- * "give way to BMW's card" (BMW's own navigation with no readable turn for 15 s); HUD Widgets only logs it (hud.js).
+ * "give way to BMW's card" (BMW's own navigation with no readable turn for 15 s); PHEV HUD only logs it (hud.js).
  * Never throws: everything is caught. Street names never go to the log (their length only).
  */
 
@@ -622,7 +622,7 @@ function start(ctx, log, opts) {
         view(mode) {
             try {
                 const v = T.view(mode, mono());
-                const line = v.show ? describe(v.show) : v.giveWay ? 'route without readable turns (Redline would give way to BMW\'s card here; HUD Widgets keeps its layout)' : v.mismatch ? 'two phones, no telling whose route: no arrow' : 'none';
+                const line = v.show ? describe(v.show) : v.giveWay ? 'route without readable turns (Redline would give way to BMW\'s card here; PHEV HUD keeps its layout)' : v.mismatch ? 'two phones, no telling whose route: no arrow' : 'none';
                 // the distance counting down isn't a new line: what changed apart from it
                 const core = line.replace(/ [\d.,]+ (km|m|mi|yd|ft)\b/, '').replace(/ after \d+ m/, '');
                 if (core !== lastLine) { lastLine = core; note(line); }

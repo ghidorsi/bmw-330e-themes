@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Writes the HUDs of the plug-in hybrid cluster themes, apps/idrive_hud_widgets/hud/layouts/<name>.json (python3 tools/gen_themes_hud.py).
+"""Writes the HUDs of the plug-in hybrid cluster themes, apps/phev_hud/hud/layouts/<name>.json (python3 tools/gen_themes_hud.py).
 
 Each has its cluster theme's gauge, small, on the right (x 385-670, y 104-310), two readings top left (BMW's turn picture takes
 their place while a route runs) and the song under the gauge. Inside the visible window x 120-680, y 100-380, clear of BMW's own
 speed and signs (x 120-350, y 235-380). Faces: electric, hybrid, sport, charge (shared/ev.js); pieces: shared/pieces.js.
 """
 import json, math, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'idrive_hud_widgets', 'hud')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_hud', 'hud')
 _f = {}
 def font(n):
     if n not in _f: _f[n] = json.load(open(os.path.join(ROOT, 'fonts', n + '.json')))

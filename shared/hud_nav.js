@@ -4,7 +4,7 @@
  * (apps/redline/hud-nav.js at 23ead63; the thick-path stroke from that repo's kit/runtime/canvas.js, MIT).
  *
  * Drawing the directions on the HUD: the next turn's arrow, its distance, the street and the lanes, as a picture
- * (a 200x76 image layer; HUD Widgets' "nav" widget, hud.js, places it per layout and sends only what changed).
+ * (a 200x76 image layer; PHEV HUD' "nav" widget, hud.js, places it per layout and sends only what changed).
  * The object drawn is nav.js's: { kind, dir, exit, exitAngle, side, dist, unit, road, lanes, then }.
  *
  *   [arrow] 450 m             [arrow] 700 m
@@ -529,7 +529,7 @@ function drawNav(cv, m, opts) {
     const roadW = roadLines.reduce((a, l) => Math.max(a, cv.textWidth(l, roadSize, ROPTS)), 0);
     // at least TEXT_MIN wide, so the arrow stays put while the distance counts down (800 m, 50 m, 1.2 km)
     const tw = Math.min(textMax, Math.max(distW + (th && nL ? 4 + THEN_A : 0), roadW, nL * lw, thW, dist ? TEXT_MIN : 0));
-    // right-aligned (hugs a right-hand corner); opts.align 'left' (HUD Widgets): from the left edge instead
+    // right-aligned (hugs a right-hand corner); opts.align 'left' (PHEV HUD): from the left edge instead
     let x = opts && opts.align === 'left' ? 2 : Math.round(NW - 2 - tw - (tw ? GAP : 0) - AW);
     const out = { x: x, lanes: null };
     drawArrow(cv, m, x + AW / 2, NH / 2, 0.85, col, dim);

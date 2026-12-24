@@ -29,6 +29,8 @@ function get(name, size, text) {
     // Shared supplemental atlases avoid duplicating glyphs in every numeric size.
     if (text && /[\u3000-\u9fff\uff00-\uffef]/.test(text)) name = 'cjk';
     else if (text && /[\u0400-\u04ff]/.test(text)) name = 'cyrillic';
+    // phev-themes addition: the kit's own label and bold have no accented letters; these do (Barlow)
+    else if (text && /[\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]/.test(text) && (name === 'label' || name === 'bold')) name = name === 'bold' ? 'latinb' : 'latin';
     const fam = family(name) || family('label');
     if (!fam) return null;
     let best = null;

@@ -36,7 +36,7 @@ const RAIL = { x: 16, y: 54, w: 252, h: 66, gap: 8 };
 const RAIL7 = { x: 16, y: 54, w: 252, h: 58, gap: 6 };     // seven tabs or more: a little shorter, so they fit
 const CX = 300, CR = 1584, CW = CR - CX;
 const MODES = [['inComfort', 'Comfort'], ['inSport', 'Sport'], ['inEco', 'Eco Pro']];
-// a plug-in hybrid's own (Cluster Themes; shown once the car has sent a plug-in hybrid mode, or one is set)
+// a plug-in hybrid's own (PHEV Cluster; shown once the car has sent a plug-in hybrid mode, or one is set)
 const PHEV_MODES = [['inHybrid', 'Hybrid'], ['inElectric', 'Electric']];
 const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric' };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
@@ -65,6 +65,7 @@ class Page {
         this.slot = null;                // Readouts: the slot picked (its id)
         this.cat = sensors.CATS[0];      // Readouts: the sensor group shown
         this.series = null;              // Badge: the series shown (null: the picked model's)
+        this.page = null;                // Themes / Layouts: the page of cards open (null: the one with what shows now)
         this.confirm = null;             // { title, lines, yes, run } while a question is open over the page
     }
 
@@ -88,7 +89,7 @@ class Page {
     }
     /** a layout's short name: "Off (BMW's own cluster)" -> "BMW's own" */
     layoutName(v) { return v === 'off' ? "BMW's own" : v === 'same' ? 'Same' : this.optLabel('hudLayout', v); }
-    /** The drive mode cells: Comfort, Sport, Eco Pro, and Hybrid / Electric on a plug-in hybrid (Cluster Themes). */
+    /** The drive mode cells: Comfort, Sport, Eco Pro, and Hybrid / Electric on a plug-in hybrid (PHEV Cluster). */
     modes() {
         const phev = this.item('inHybrid') && (this.hud.phevSeen || this.get('inHybrid') !== 'same' || this.get('inElectric') !== 'same');
         return phev ? MODES.concat(PHEV_MODES) : MODES;
@@ -105,7 +106,7 @@ class Page {
         if (s.type === 'number' && WARN_KEYS.indexOf(k) >= 0) return warnText(k, v, sensors.imperial((x) => this.get(x), k === 'warnBoost' ? 'pressure' : 'temp'));
         if (k === 'timeZone') return tzText(v);
         if (k === 'tankLitres') return fmtInt(v) + ' L';
-        if (s.type === 'number') return k === 'shiftBefore' ? (v ? fmtInt(v) + ' rpm before' : 'At the redline') : fmtInt(v) + ' rpm';
+        if (s.type === 'number') return k === 'shiftBefore' ? (v ? fmtInt(v) + ' rpm before' : 'At the redline') : fmtInt(v) + ' ' + (s.unit || 'rpm');
         return this.optLabel(k, v);
     }
     /** the layout showing now, else the one meant to (before cluster-render answers) */
@@ -128,7 +129,7 @@ class Page {
         this.confirm = {
             title: scr.otherName + ' is on',
             lines: cluster
-                ? ['A cluster theme and the HUD can\'t show at the same time.', 'Turn HUD Widgets off so ' + this.layoutName(v) + ' shows?']
+                ? ['A cluster theme and the HUD can\'t show at the same time.', 'Turn PHEV HUD off so ' + this.layoutName(v) + ' shows?']
                 : ['The HUD and a cluster theme can\'t show at the same time.', 'Turn the cluster theme off so ' + this.layoutName(v) + ' shows?'],
             yes: cluster ? 'Turn HUD off' : 'Turn theme off',
             run: () => { scr.claim(); this.set(key, v); },
@@ -211,7 +212,7 @@ class Page {
             icon(cv, (TAB[id] || {}).icon, x + 34, y + h / 2, sel ? C.text : C.dim);
             cv.text(this.tabName(id), x + 64, y + 30 - dy, 21, sel ? '#ffffff' : C.text, { font: 'bold', literal: true });
             cv.text(this.tabValue(id), x + 64, y + 53 - dy * 1.5, 15, sel ? A(C.blueHi, 0.95) : C.dim, { literal: true });
-            cv.target(x, y, w, h, () => { this.tab = id; this.picker = null; this.kick(); }, 'tab:' + id, 12);
+            cv.target(x, y, w, h, () => { this.tab = id; this.picker = null; this.page = null; this.kick(); }, 'tab:' + id, 12);
         });
     }
     tabName(id) { return id === 'look' ? this.cfg.look.name : TAB[id].name; }
@@ -254,17 +255,38 @@ class Page {
             modes.forEach((m, i) => this.modeCell(cv, rx + i * (cw + 12), y, cw, m[1] + (m[0] === now && !five ? '  ·  now' : ''), m[0], five && m[0] === now));
         } else this.pickRow(cv, rx, y, rw, 'Theme', 'hudLayout', (v) => this.layoutName(v), 52);
         // the gallery, two rows: a tap shows that theme (in the drive mode the car is in, when it changes with it)
-        const looks = this.looks(), cols = Math.max(5, Math.ceil(looks.length / 2)), gap = 12, gy = py + ph + 16;
+        const cols = 6, looks = this.pageOf(cv, 2 * cols, shown, px + pw), gap = 12, gy = py + ph + 16;
         const gw = (CW - gap * (cols - 1)) / cols, gh = (bottom - gy - 4 - gap) / 2;
         looks.forEach((v, i) => {
             const x = CX + (i % cols) * (gw + gap), yy = gy + Math.floor(i / cols) * (gh + gap), sel = v === shown;
             glass(cv, x, yy, gw, gh, sel);
             const ih = Math.min(gh - 34, (gw - 16) * 0.375), iw = ih / 0.375;
             this.picture(cv, v, 'small', x + (gw - iw) / 2, yy + 8, iw, ih);
-            cv.text(this.layoutName(v), x + 12, yy + gh - 10, 16, '#ffffff', { font: 'bold', literal: true });
-            cv.text(this.tag(v), x + gw - 12, yy + gh - 10, 13, C.dim, { align: 'right', literal: true });
+            this.nameTag(cv, v, this.layoutName(v), x, yy + gh - 10, gw, 16, 13);
             cv.target(x, yy, gw, gh, () => this.chooseLayout(this.lookKey(), v), 'look:' + v, 16);
         });
+    }
+
+    /** The cards of the page open now, `per` a page, with the "< 2 / 3 >" switch above them ending at x = right. */
+    pageOf(cv, per, shown, right) {
+        const looks = this.looks(), n = Math.ceil(looks.length / per);
+        if (n < 2) return looks;
+        const p = Math.min(n - 1, this.page === null ? Math.floor(Math.max(0, looks.indexOf(shown)) / per) : this.page), y = 44, h = 34;
+        const go = (d) => () => { this.page = (p + d + n) % n; this.kick(); };
+        [[right - 168, -1, 'page:prev'], [right - 56, 1, 'page:next']].forEach((b) => {
+            cv.roundRect(b[0], y, 56, h, h / 2, '#ffffff14');
+            const x = b[0] + 28, s = b[1];
+            cv.line(x - 4 * s, y + 10, x + 3 * s, y + h / 2, 2.5, C.text); cv.line(x + 3 * s, y + h / 2, x - 4 * s, y + h - 10, 2.5, C.text);
+            cv.target(b[0] - 6, y - 4, 68, h + 8, go(s), b[2], h / 2);
+        });
+        cv.text((p + 1) + ' / ' + n, right - 84, y + 23, 17, C.text, { align: 'center', font: 'bold', literal: true });
+        return looks.slice(p * per, p * per + per);
+    }
+    /** A card's name at the left, its tag at the right when both fit. */
+    nameTag(cv, v, name, x, y, w, size, tagSize) {
+        const nw = cv.text(fitText(cv, name, size, 'bold', w - 24), x + 12, y, size, '#ffffff', { font: 'bold', literal: true });
+        const tag = this.tag(v);
+        if (tag && cv.textWidth(tag, tagSize, { literal: true }) <= w - 36 - nw) cv.text(tag, x + w - 12, y, tagSize, C.dim, { align: 'right', literal: true });
     }
 
     /** A drive mode's theme as a small two-line cell (name over value), a tap opens the list. */
@@ -283,8 +305,8 @@ class Page {
     /** HUD: a card per layout with its picture and the drive modes that show it, in two rows. */
     lookCards(cv, bottom) {
         const shown = this.shownName();
-        label(cv, CX, 70, this.yieldNote() || this.cfg.look.name + ' · tap a drive mode to give it that layout');
-        const looks = this.looks(), cols = Math.max(5, Math.ceil(looks.length / 2)), gap = 12, y0 = 84;
+        label(cv, CX, 70, this.yieldNote() || 'Tap a mode to give it that layout');
+        const cols = 5, looks = this.pageOf(cv, 2 * cols, shown, CX + 660), gap = 12, y0 = 84;
         const cw = (CW - gap * (cols - 1)) / cols, ch = (bottom - y0 - 56 - 12 - gap) / 2;
         looks.forEach((v, i) => {
             const x = CX + (i % cols) * (cw + gap), y = y0 + Math.floor(i / cols) * (ch + gap), sel = v === shown;
@@ -292,8 +314,7 @@ class Page {
             const ih = Math.min(ch - 82, (cw - 20) * 0.624), iw = ih / 0.624;
             this.picture(cv, v, 'big', x + (cw - iw) / 2, y + 10, iw, ih);
             const ty = y + 10 + ih + 22;
-            cv.text(v === 'off' ? 'Off' : this.layoutName(v), x + 12, ty, 17, '#ffffff', { font: 'bold', literal: true });
-            cv.text(this.tag(v), x + cw - 12, ty, 12, C.dim, { align: 'right', literal: true });
+            this.nameTag(cv, v, v === 'off' ? 'Off' : this.layoutName(v), x, ty, cw, 17, 12);
             if (v === 'off') {
                 // the off switch: BMW's own HUD in every drive mode
                 cv.target(x, y, cw, ch, () => { this.set('byMode', false); this.chooseLayout('hudLayout', 'off'); }, 'look:off', 16);
@@ -350,7 +371,14 @@ class Page {
         // which layout: chips; Reset on the right
         label(cv, CX, 70, this.layoutName(lay) + ' · readout slots');
         let cx = CX;
-        this.slotLayouts().forEach((v) => { cx += chip(cv, cx, 82, this.layoutName(v), v === lay, () => { this.slotLayout = v; this.kick(); }, 'slots:' + v) + 8; });
+        const all = this.slotLayouts(), at = all.indexOf(lay), pick = (v) => () => { this.slotLayout = v; this.kick(); };
+        const wide = all.reduce((n, v) => n + cv.textWidth(this.layoutName(v), 16, { font: 'bold', literal: true }) + 38, 0);
+        if (wide <= 700 - cv.textWidth('Reset slots', 16, { font: 'bold', literal: true }) - 38) all.forEach((v) => { cx += chip(cv, cx, 82, this.layoutName(v), v === lay, pick(v), 'slots:' + v) + 8; });
+        else {      // too many for the row: the one open, between two arrows
+            cx += chip(cv, cx, 82, '<', false, pick(all[(at - 1 + all.length) % all.length]), 'slots:prev') + 8;
+            cx += chip(cv, cx, 82, this.layoutName(lay) + '  ' + (at + 1) + ' / ' + all.length, true, () => {}, 'slots:now') + 8;
+            chip(cv, cx, 82, '>', false, pick(all[(at + 1) % all.length]), 'slots:next');
+        }
         const rw = cv.textWidth('Reset slots', 16, { font: 'bold', literal: true }) + 30;
         chip(cv, CX + 700 - rw, 82, 'Reset slots', false, () => { slots.forEach((x) => this.hud.setSlot(lay, x.id, null)); this.kick(); }, 'slots:reset');
         // the slots
@@ -514,7 +542,7 @@ class Page {
         this.cueColumn(cv, CX + w + 24, CW - w - 24);
     }
     /** Alerts, right column: how the shift lights work (shift_cue.js), temperatures only when they matter (smart_temps.js)
-     *  and, in HUD Widgets, the turn-by-turn directions ("navDirections"; the nav widget, hud.js). */
+     *  and, in PHEV HUD, the turn-by-turn directions ("navDirections"; the nav widget, hud.js). */
     cueColumn(cv, x, w) {
         let y = 84;
         if (this.item('shiftCue')) {
@@ -629,10 +657,10 @@ class Page {
         // the page's room depends on the screen (bottom 512 without extra room below it): compact rows (46 high,
         // 52 apart) when the full ones, the drive mode check and the status line don't all fit, tight ones (40, 46)
         // when even those don't, and last one more row on the left with the rows 44 apart, so the check has room
-        // under the right column; 17 rows and the check on the smallest screen need them 40 apart (Cluster Themes)
+        // under the right column; 17 rows and the check on the smallest screen need them 40 apart, 19 rows 36 (PHEV Cluster)
         const fits = (h, pitch, per) => 84 + (per - 1) * pitch + h <= bottom - 24 &&
             84 + (keys.length - per) * pitch + 10 + 20 * diag.length <= bottom - 24;
-        const tiers = [[56, 64, half], [46, 52, half], [40, 46, half], [40, 44, half], [40, 44, half + 1], [38, 40, half + 1]];
+        const tiers = [[56, 64, half], [46, 52, half], [40, 46, half], [40, 44, half], [40, 44, half + 1], [38, 40, half + 1], [38, 40, half], [34, 36, half + 1]];
         const [h, pitch, per] = tiers.find((t) => fits(t[0], t[1], t[2])) || tiers[tiers.length - 1];
         keys.forEach((k, i) => {
             const x = CX + (i < per ? 0 : colW + 24), y = 84 + (i % per) * pitch;
@@ -702,18 +730,23 @@ class Page {
     drawPicker(cv, bottom) {
         const p = this.picker, s = this.item(p.key), opts = s.type === 'number' ? (s.steps || []).map((v) => [v, null]) : s.options || [];
         cv.fillRect(0, 36, W, bottom + 20, '#000000b0');
-        const w = 620, rh = 58, h = 76 + opts.length * rh, x = (W - w) / 2, y = Math.max(52, (bottom + 44 - h) / 2);
+        // a list too long for the page goes in columns (the themes, the time zones), read downwards
+        const room = Math.max(1, Math.floor((bottom - 52 - 76) / 44)), cols = Math.max(1, Math.ceil(opts.length / room)), long = opts.length * 58 + 76 > bottom - 44;
+        const per = long ? Math.ceil(opts.length / cols) : opts.length, rh = long ? 44 : 58;
+        const cw = long ? Math.min(596, Math.floor((W - 80) / cols)) : 596, w = long ? cw * cols + 24 : 620;
+        const h = 76 + per * rh, x = (W - w) / 2, y = Math.max(52, (bottom + 44 - h) / 2);
         cv.card(x, y, w, h, 18, [[0, '#18233a'], [1, '#0c111b']]);
         cv.strokeRoundRect(x, y, w, h, 18, 1, A(C.blueHi, 0.3));
         cv.text(p.title.toUpperCase(), x + 26, y + 42, 15, C.label, { font: 'bold', spacing: 2.4, literal: true });
         const v = this.get(p.key);
         opts.forEach((o, i) => {
-            const ry = y + 60 + i * rh, sel = o[0] === v;
-            if (sel) cv.roundRect(x + 12, ry, w - 24, rh - 6, 12, A(C.blue, 0.35));
+            const ry = y + 60 + (long ? i % per : i) * rh, rx = x + 12 + (long ? Math.floor(i / per) * cw : 0), iw = long ? cw - 8 : w - 24, sel = o[0] === v;
+            if (sel) cv.roundRect(rx, ry, iw, rh - 6, 12, A(C.blue, 0.35));
             const text = p.fmt ? p.fmt(o[0]) : o[1] !== null ? o[1] : fmtInt(o[0]) + ' rpm';
-            cv.text(text, x + 30, ry + 34, 20, sel ? '#ffffff' : C.text, { font: sel ? 'bold' : 'label', literal: true });
-            if (sel) check(cv, x + w - 50, ry + 26, '#ffffff');
-            cv.target(x + 12, ry, w - 24, rh - 6, () => {
+            const size = long ? 18 : 20;
+            cv.text(long ? fitText(cv, text, size, 'bold', iw - 24) : text, rx + (long ? 12 : 18), ry + (long ? 25 : 34), size, sel ? '#ffffff' : C.text, { font: sel ? 'bold' : 'label', literal: true });
+            if (sel && !long) check(cv, x + w - 50, ry + 26, '#ffffff');
+            cv.target(rx, ry, iw, rh - 6, () => {
                 this.picker = null;
                 if (LOOK_KEYS.indexOf(p.key) >= 0) this.chooseLayout(p.key, o[0]); else this.set(p.key, o[0]);
             }, 'pick:' + p.key + ':' + o[0], 12);
@@ -755,6 +788,11 @@ function warnText(k, v, us) {
 /** a "timeZone" setting value as the row shows it (shared/tz.js) */
 function tzText(v) { return tz.name(v); }
 function fmtInt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/** A text cut with an ellipsis to `w` wide. */
+function fitText(cv, s, size, font, w) {
+    while (s.length > 3 && cv.textWidth(s, size, { font, literal: true }) > w) s = s.replace(/…$/, '').slice(0, -1) + '…';
+    return s;
+}
 function label(cv, x, y, s) { cv.text(s.toUpperCase(), x, y, 14, C.label, { font: 'bold', spacing: 2.4, literal: true }); }
 function note(cv, x, y, lines) { lines.forEach((s, i) => cv.text(s, x, y + i * 26, 17, C.dim, { literal: true })); }
 function glass(cv, x, y, w, h, sel) {

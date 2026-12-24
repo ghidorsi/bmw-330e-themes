@@ -22,9 +22,12 @@ Besides its own code, the app ships with:
 3. The Barlow typeface (hud.pack, fonts/*): pre-rendered glyphs of Barlow and Barlow Semi
    Condensed, Copyright 2017 The Barlow Project Authors, under the SIL Open Font License 1.1, reproduced below.
 
-3a. The DSEG7 Classic typeface (hud.pack, fonts/d7_*): pre-rendered glyphs of DSEG7 Classic Bold,
+3a. The DSEG7 Classic typeface (hud.pack, fonts/d7_*, fonts/g_*): pre-rendered glyphs of DSEG7 Classic Bold,
    Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG",
    under the SIL Open Font License 1.1 (the same licence text as below).
+
+3b. The Outfit typeface (hud.pack, fonts/o_*, fonts/h_*): pre-rendered glyphs of Outfit, Copyright 2021 The Outfit Project Authors
+   (https://github.com/Outfitio/Outfit-Fonts), under the SIL Open Font License 1.1 (the same licence text as below).
 
 4. The pixel-diff text update in hud.js (changes(): only the rectangle that changed goes up the link) is
    adapted from PenguinDukeYDAuto/idrive7-EVAHUD (shared/eva_canvas.js): MIT, Copyright (c) 2026 DukeAPenguin.
@@ -41,6 +44,7 @@ Besides its own code, the app ships with:
 ----------------------------------------------------------------------------------------------
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG"
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

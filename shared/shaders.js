@@ -224,8 +224,7 @@ void main() {
 const LIGHTS = `// Shift lights for a cluster-render "effect" layer (GLSL ES 1.00), after cauliflowermossgrape's Redline
 // app (MIT): u_n rounded lights in a row, green -> yellow -> red from left to right. u_lit of them are
 // on (they fill from a start rpm up to the shift point); u_strobe 1 = at the shift point: all red.
-// The last u_tail lights are blue instead (the GT3 dash look; 0 = none). u_round 1 = round lights; 2 = a string of
-// holiday bulbs: round, coloured red, green, yellow (gold), blue in turn by their own uniforms (hud_holiday.js).
+// The last u_tail lights are blue instead (the GT3 dash look; 0 = none). u_round 1 = round lights.
 //   u_size px, u_n count, u_lit count (0..u_n), u_tail count, u_strobe 0/1, u_green/u_yellow/u_red/u_blue rgb,
 //   u_off (alpha when off), u_skip driver camera wings: px from the layer's left (from, to) left empty, then u_n
 //   lights on each side, mirrored, filling from the outer ends in towards the gap (to <= from: one row as usual)
@@ -270,10 +269,6 @@ void main() {
     float nMain = max(1.0, u_n - u_tail);
     float f = idx / max(1.0, nMain - 1.0);
     vec3 col = idx >= nMain ? u_blue : (f < 0.42 ? u_green : (f < 0.75 ? u_yellow : u_red));
-    if (u_round > 1.5) {
-        float b = mod(idx, 4.0);
-        col = b < 0.5 ? u_red : (b < 1.5 ? u_green : (b < 2.5 ? u_yellow : u_blue));
-    }
     bool on = idx < u_lit;
     if (u_strobe > 0.5) { col = u_red; on = true; }
     gl_FragColor = vec4(col, cover * (on ? 1.0 : u_off));
@@ -1234,8 +1229,7 @@ const RIBBON = `// The Ribbon theme's rev line (GLSL ES 1.00): one smooth curve 
 // u_curve (a, b, c, dip), u_span (x0, x1, cx, half). dip > 0 (the driver camera setting) lowers the middle under the camera
 // and keeps the ends. Lit from x0 up to u_value of the span, coloured by the five-stop gradient u_c0..u_c4 (u_at: where
 // stops 1..4 sit, 0..1), with a soft glow; unlit u_track. Under it u_n + 1 dots at every thousand rpm (the last two in
-// u_red). u_bulbs 1: a string of Christmas bulbs on a wire (u_wire) instead, every 40 px, cycling u_c0..u_c3, the ones
-// past u_at.z in u_red, lit up to u_value. u_flash 1: everything lit in u_red (at the redline).
+// u_red). u_flash 1: everything lit in u_red (at the redline).
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -1257,9 +1251,7 @@ uniform vec4 u_at;
 uniform vec4 u_track;
 uniform vec3 u_dot;
 uniform vec3 u_red;
-uniform vec3 u_wire;
 uniform float u_n;
-uniform float u_bulbs;
 
 float cy(float x) {
     float u = (x - u_span.z) / u_span.w;
@@ -1293,23 +1285,6 @@ void main() {
         float dd = length(p - vec2(xk, cy(xk) + 28.0));
         o = over(o, k >= u_n - 1.0 ? u_red : u_dot, clamp(3.5 - dd, 0.0, 1.0));
     }
-    if (u_bulbs > 0.5) {
-        o = over(o, u_wire, clamp(2.5 - dist(p, x0, x1), 0.0, 1.0));
-        float j = floor((p.x - x0) / 40.0 + 0.5), bx = x0 + j * 40.0;
-        if (j >= 0.0 && bx <= x1) {
-            float f = (bx - x0) / len, by = cy(bx);
-            bool on = u_value > 0.0 && f <= u_value;
-            vec3 c = j - 4.0 * floor(j / 4.0) < 0.5 ? u_c0 : (j - 4.0 * floor(j / 4.0) < 1.5 ? u_c1 : (j - 4.0 * floor(j / 4.0) < 2.5 ? u_c2 : u_c3));
-            if (f > u_at.z || u_flash > 0.5) c = u_red;
-            vec2 q = p - vec2(bx, by + 12.0);
-            if (on) o = over(o, c, 0.5 * exp(-dot(q, q) / 98.0));
-            if (abs(q.x) < 4.0 && p.y >= by && p.y <= by + 5.0) o = over(o, vec3(0.29, 0.35, 0.31), 1.0);
-            float e = length(q / vec2(6.0, 9.0));
-            o = over(o, on ? c : u_track.rgb, clamp((1.0 - e) * 6.0, 0.0, 1.0));
-        }
-        gl_FragColor = o;
-        return;
-    }
     // the track, then the glow and the lit core up to xe
     o = over(o, u_track.rgb, u_track.a * clamp(7.5 - dist(p, x0, x1), 0.0, 1.0));
     if (u_value > 0.0) {
@@ -1322,13 +1297,8 @@ void main() {
 }
 `;
 
-const DECO = `// The Ribbon theme's backdrop (GLSL ES 1.00), one whole-panel layer: u_bg everywhere (it covers BMW's gauges), the
-// gear's rounded frame u_pill (x, y, w, h; 2 px in u_pc), and a holiday's art by u_mode, all static, no loops:
-//   1 snow (white flakes), 2 unused (was Halloween), 3 Fourth of July (three
-//   fireworks: u_a, u_b, u_c), 4 New Year (bubbles in u_a, confetti u_a / u_b / u_c), 5 Thanksgiving (leaves u_a,
-//   u_b, u_c). Flakes, bubbles, confetti and leaves sit in a grid of cells (one each at most, placed by a hash); one
-//   whose centre is within its size of the u_k0..u_k3 rects (x0, y0, x1, y1: the readouts and BMW's gear box) or of
-//   BMW's bottom strip (y 660) is left out whole. Leaves also stay below the rev line (y 215).
+const DECO = `// The Ribbon theme's backdrop (GLSL ES 1.00), one whole-panel layer: u_bg everywhere (it covers BMW's gauges) and the
+// gear's rounded frame u_pill (x, y, w, h; 2 px in u_pc).
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -1336,66 +1306,13 @@ precision mediump float;
 #endif
 varying vec2 v_uv;
 uniform vec2 u_size;
-uniform float u_mode;
 uniform vec4 u_bg;
-uniform vec3 u_a;
-uniform vec3 u_b;
-uniform vec3 u_c;
 uniform vec4 u_pill;
 uniform vec3 u_pc;
-uniform vec4 u_k0;
-uniform vec4 u_k1;
-uniform vec4 u_k2;
-uniform vec4 u_k3;
-
-float h1(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
-bool inR(vec2 p, vec4 r, float m) { return p.x > r.x - m && p.x < r.z + m && p.y > r.y - m && p.y < r.w + m; }
-bool keep(vec2 c, float m) { return inR(c, u_k0, m) || inR(c, u_k1, m) || inR(c, u_k2, m) || inR(c, u_k3, m) || c.y > 660.0 - m; }
-// one firework burst at c, radius r: 28 rays from 0.25 r out to 0.8..1.05 r, a dot at each tip, a faint glow
-float burst(vec2 p, vec2 c, float r) {
-    vec2 d = p - c;
-    float rr = length(d), st = 6.2831853 / 28.0;
-    float i = floor(atan(d.y, d.x) / st + 0.5);
-    float tip = r * (0.8 + 0.25 * h1(vec2(i, r)));
-    float a = 0.0;
-    if (rr > 0.25 * r && rr < tip) a = 0.45 * clamp(1.6 - abs(atan(d.y, d.x) - i * st) * rr, 0.0, 1.0);
-    vec2 t = c + tip * vec2(cos(i * st), sin(i * st)) + vec2(0.0, 4.0);
-    a = max(a, 0.6 * clamp(2.9 - length(p - t), 0.0, 1.0));
-    return max(a, 0.08 * exp(-rr * rr / (0.18 * r * r)));
-}
 
 void main() {
     vec2 p = v_uv * u_size;
     vec3 col = u_bg.rgb;
-    if (u_mode > 0.5 && u_mode < 1.5) {                              // snow
-        vec2 cell = floor(p / 48.0), f = p - cell * 48.0;
-        float h = h1(cell), r = 1.0 + 2.2 * h1(cell + 7.0);
-        vec2 c = 6.0 + 36.0 * vec2(h1(cell + 3.0), h1(cell + 5.0));
-        if (h < 0.45 && !keep(cell * 48.0 + c, r)) col = mix(col, vec3(1.0), (0.25 + 0.5 * h1(cell + 9.0)) * clamp(r + 0.5 - length(f - c), 0.0, 1.0));
-    } else if (u_mode > 2.5 && u_mode < 3.5) {                       // Fourth of July
-        col = mix(col, u_a, burst(p, vec2(250.0, 470.0), 110.0));
-        col = mix(col, u_b, burst(p, vec2(1760.0, 500.0), 100.0));
-        col = mix(col, u_c, burst(p, vec2(1500.0, 560.0), 60.0));
-    } else if (u_mode > 3.5 && u_mode < 4.5) {                       // New Year: bubbles and confetti
-        vec2 cell = floor(p / 64.0), f = p - cell * 64.0;
-        float r = 2.0 + 6.0 * h1(cell + 2.0);
-        vec2 c = 10.0 + 44.0 * vec2(h1(cell + 3.0), h1(cell + 4.0));
-        if (h1(cell) < 0.45 && !keep(cell * 64.0 + c, r + 2.0)) col = mix(col, u_a, (0.2 + 0.35 * h1(cell + 6.0)) * clamp(1.2 - abs(length(f - c) - r), 0.0, 1.0));
-        vec2 cl = floor((p + 31.0) / 70.0), cc = cl * 70.0 - 31.0 + 10.0 + 50.0 * vec2(h1(cl + 8.0), h1(cl + 1.0)), g = p - cc;
-        float an = 3.14159 * h1(cl + 5.0), ca = cos(an), sa = sin(an);
-        vec2 q = vec2(ca * g.x + sa * g.y, -sa * g.x + ca * g.y);
-        float pick = h1(cl + 11.0);
-        if (h1(cl + 12.0) < 0.5 && !keep(cc, 6.0) && abs(q.x) < 2.0 && abs(q.y) < 5.0)
-            col = mix(col, pick < 0.34 ? u_a : (pick < 0.67 ? u_b : u_c), 0.35 + 0.3 * h1(cl + 13.0));
-    } else if (u_mode > 4.5 && u_mode < 5.5) {                       // Thanksgiving: maple leaves (five pointed lobes)
-        vec2 lc = floor(p / 120.0) * 120.0 + 60.0 + 30.0 * vec2(h1(floor(p / 120.0) + 1.0) - 0.5, h1(floor(p / 120.0) + 2.0) - 0.5);
-        vec2 cell = floor(p / 120.0), f = p - lc;
-        float sz = 18.0 + 16.0 * h1(cell + 3.0), th = atan(f.y, f.x) + 6.2831853 * h1(cell + 4.0);
-        float edge = sz * (0.55 + 0.45 * pow(abs(cos(2.5 * th)), 1.6)) * (1.0 - 0.18 * pow(abs(sin(7.5 * th)), 8.0));
-        float pick = h1(cell + 5.0);
-        if (h1(cell) < 0.5 && lc.y > 215.0 && !keep(lc, sz)) col = mix(col, pick < 0.34 ? u_a : (pick < 0.67 ? u_b : u_c), 0.5 * clamp(edge - length(f), 0.0, 1.0));
-    }
-    // the gear's frame
     vec2 hs = u_pill.zw * 0.5, q = abs(p - u_pill.xy - hs) - (hs - hs.y);
     float dp = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - hs.y;
     if (u_pill.z > 0.0) col = mix(col, u_pc, clamp(1.5 - abs(dp + 1.0), 0.0, 1.0));
@@ -1757,4 +1674,103 @@ void main() {
 }
 `;
 
-module.exports = { shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH };
+// The 330e theme's gauge (GLSL ES 1.00): one arc round u_geo (centre x, y, radius, band). Degrees clockwise from 12 o'clock:
+// -120..-80 charging, -80..0 electric, 0..120 up to full power; lit from -80 (no power) to u_a, a needle there, sized with the band. u_on 0: no data.
+const EVGAUGE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec4 u_geo;
+uniform float u_a;
+uniform float u_on;
+uniform vec3 u_charge;
+uniform vec3 u_ev;
+uniform vec3 u_power;
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+
+void main() {
+    vec2 d = v_uv * u_size - u_geo.xy;
+    float r = length(d), a = degrees(atan(d.x, -d.y)), px = radians(1.0) * r;
+    float ring = cov(abs(r - u_geo.z) - u_geo.w * 0.5);
+    // the ends and the two gaps, in px along the arc
+    float edge = max(abs(a) - 120.0, 1.2 - min(abs(a), abs(a + 80.0))) * px;
+    vec3 c = a < -80.0 ? u_charge : (a < 0.0 ? u_ev : u_power);
+    float lit = u_a < -80.0 ? step(u_a, a) * step(a, -80.0) : step(-80.0, a) * step(a, u_a);
+    float al = ring * cov(edge) * mix(0.34, 1.0, lit * u_on);
+    // the needle: a wedge, 18 px wide outside, 8 inside
+    float n = radians(u_a), h = dot(d, vec2(sin(n), -cos(n))), s = abs(dot(d, vec2(cos(n), sin(n))));
+    float k = u_geo.w / 44.0, in0 = u_geo.z - u_geo.w * 0.5 - 26.0 * k, out0 = u_geo.z + u_geo.w * 0.5 + 10.0 * k;
+    float w = max(0.45, k) * mix(4.0, 9.0, clamp((h - in0) / (out0 - in0), 0.0, 1.0));
+    float body = max(in0 - h, h - out0), nd = u_on * cov(max(s - w, body)), dark = u_on * cov(max(s - w - 5.0 * k, body - 2.0 * k));
+    vec3 col = mix(c, vec3(0.0), dark * (1.0 - nd));
+    col = mix(col, vec3(1.0), nd);
+    gl_FragColor = vec4(col, max(al, max(nd, dark)));
+}
+`;
+
+// The 330e theme's song piece (GLSL ES 1.00): a square tile with a note at the left, the progress line at the bottom
+// right. u_v: 1 while something plays, progress 0..1 (-1: the source has none).
+const EVSONG = `precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform vec2 u_v;
+uniform vec3 u_tile;
+uniform vec3 u_note;
+uniform vec4 u_track;
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+
+void main() {
+    if (u_v.x < 0.5) { gl_FragColor = vec4(0.0); return; }
+    vec2 p = v_uv * u_size;
+    float s = u_size.y;
+    if (p.x < s + 1.0) {
+        vec2 q = abs(p - s * 0.5) - (s * 0.5 - 10.0);
+        float a = cov(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 10.0);
+        vec2 n = p / s * 110.0;                                              // drawn on a 110 px square
+        vec2 e1 = (n - vec2(40.0, 76.0)) / vec2(11.0, 8.5), e2 = (n - vec2(72.0, 70.0)) / vec2(11.0, 8.5);
+        float m = min((length(e1) - 1.0) * 8.5, (length(e2) - 1.0) * 8.5);
+        m = min(m, max(abs(n.x - 48.5) - 2.5, max(32.0 - n.y, n.y - 76.0)));
+        m = min(m, max(abs(n.x - 80.5) - 2.5, max(26.0 - n.y, n.y - 70.0)));
+        float bar = n.y - (32.0 - (n.x - 46.0) * 6.0 / 32.0);
+        m = min(m, max(max(46.0 - n.x, n.x - 83.0), max(-bar, bar - 11.0)));
+        gl_FragColor = vec4(mix(u_tile, u_note, cov(m)), a);
+        return;
+    }
+    float t = (p.x - s - 24.0) / (u_size.x - s - 24.0);
+    if (u_v.y < 0.0 || t < 0.0 || p.y < s - 6.0) { gl_FragColor = vec4(0.0); return; }
+    gl_FragColor = t <= u_v.y ? vec4(1.0) : u_track;
+}
+`;
+
+// The charging screen's battery (GLSL ES 1.00): a rounded frame with its pole on the right, filled to u_value, a bolt in the fill.
+const EVBATT = `precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_size;
+uniform float u_value;
+uniform vec3 u_line;
+uniform vec3 u_fill;
+
+float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
+float box(vec2 p, vec2 c, vec2 h, float r) { vec2 q = abs(p - c) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+
+void main() {
+    vec2 p = v_uv * u_size, h = vec2(u_size.x * 0.5 - 36.0, u_size.y * 0.5 - 1.0), c = u_size * 0.5;
+    float d = box(p, c, h, 34.0);
+    vec4 o = vec4(u_line, max(cov(abs(d + 4.0) - 4.0), cov(box(p, vec2(u_size.x - 14.0, c.y), vec2(12.0, 44.0), 8.0))));
+    float inn = cov(box(p, c, h - 22.0, 14.0)), x0 = c.x - h.x + 22.0, w = 2.0 * (h.x - 22.0);
+    if (inn > 0.0) o = vec4(mix(vec3(0.09, 0.11, 0.14), u_fill, cov(p.x - x0 - w * u_value)), inn);
+    // the bolt: two slanted halves
+    vec2 b = p - vec2(x0 + 115.0, c.y);
+    float top = max(max(-64.0 - b.y, b.y - 14.0), max(-40.0 - b.x - (b.y - 14.0) * 0.86, b.x - 4.0 + (b.y - 14.0) * 0.32));
+    float bot = max(max(-14.0 - b.y, b.y - 64.0), max(-4.0 - b.x - (b.y + 14.0) * 0.32, b.x - 40.0 + (b.y + 14.0) * 0.86));
+    o.rgb = mix(o.rgb, vec3(1.0), cov(min(top, bot)) * inn);
+    gl_FragColor = o;
+}
+`;
+
+module.exports = Object.assign({}, require('./pieces').SHADERS, { evgauge: EVGAUGE, evsong: EVSONG, evbatt: EVBATT, shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES, ribbon: RIBBON, deco: DECO, mview: MVIEW, vdash: VDASH });

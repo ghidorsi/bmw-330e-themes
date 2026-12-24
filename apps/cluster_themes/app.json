@@ -1,7 +1,7 @@
 {
   "id": "cluster_themes",
   "title": "Cluster Themes",
-  "description": "Redraws the instrument cluster: GT3 race dash, M-style, M view, Vector (with a music panel), Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno (BMW-coloured readout tiles) or Ribbon (with holiday editions), with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
+  "description": "Redraws the instrument cluster: 330e (plug-in hybrid), GT3 race dash, M-style, M view, Vector (with a music panel), Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno (BMW-coloured readout tiles) or Ribbon, with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
   "version": "0.19.11",
   "vendor": "custom",
   "loggingId": "OAC1",
@@ -29,12 +29,13 @@
     "screen.js",
     "runs.js",
     "tz.js",
-    "holidays.js",
     "vehicle_state.js",
     "shift_cue.js",
     "smart_temps.js",
-    "hud_holiday.js",
-    "garland.js"
+    "lang.js",
+    "ev.js",
+    "pieces.js",
+    "phev_themes.js"
   ],
   "signals": {
     "de.bmw.infotainment.vehicle.CDS": {
@@ -116,11 +117,95 @@
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
       "type": "choice",
-      "default": "gt3",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "gt3",
@@ -194,11 +279,95 @@
       "key": "inComfort",
       "label": "In Comfort",
       "type": "choice",
-      "default": "off",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "gt3",
@@ -258,11 +427,95 @@
       "key": "inSport",
       "label": "In Sport",
       "type": "choice",
-      "default": "gt3",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "gt3",
@@ -322,11 +575,95 @@
       "key": "inEco",
       "label": "In Eco Pro",
       "type": "choice",
-      "default": "off",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "gt3",
@@ -397,6 +734,90 @@
           "Off (BMW's own cluster)"
         ],
         [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
+        ],
+        [
           "gt3",
           "GT3"
         ],
@@ -463,6 +884,90 @@
         [
           "off",
           "Off (BMW's own cluster)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "tiles_map",
+          "Blocos com mapa"
+        ],
+        [
+          "tiles_full",
+          "Blocos completo"
+        ],
+        [
+          "tiles_song",
+          "Blocos com música"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "gt3",
@@ -534,13 +1039,68 @@
       "key": "mapInTheme",
       "label": "Show Waze map inside the theme",
       "type": "bool",
-      "default": false
+      "default": true
+    },
+    {
+      "key": "language",
+      "label": "Idioma / Language",
+      "type": "choice",
+      "default": "pt",
+      "options": [
+        [
+          "pt",
+          "Português"
+        ],
+        [
+          "en",
+          "English"
+        ],
+        [
+          "es",
+          "Español"
+        ]
+      ]
+    },
+    {
+      "key": "evRangeFull",
+      "label": "330e: electric range when full",
+      "type": "number",
+      "unit": "km",
+      "default": 40,
+      "steps": [
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70
+      ]
     },
     {
       "key": "units",
       "label": "Units",
       "type": "choice",
-      "default": "us",
+      "default": "metric",
       "options": [
         [
           "us",
@@ -616,7 +1176,7 @@
       "key": "clock",
       "label": "Clock",
       "type": "choice",
-      "default": "12h",
+      "default": "24h",
       "options": [
         [
           "12h",
@@ -775,7 +1335,7 @@
       "label": "Fuel tank size",
       "type": "number",
       "unit": "L",
-      "default": 65,
+      "default": 40,
       "steps": [
         30,
         31,
@@ -865,7 +1425,7 @@
       "label": "Redline (shift light)",
       "type": "number",
       "unit": "rpm",
-      "default": 7000,
+      "default": 6500,
       "steps": [
         5500,
         6000,
@@ -929,38 +1489,6 @@
       "label": "Leave room for the driver camera",
       "type": "bool",
       "default": false
-    },
-    {
-      "key": "holiday",
-      "label": "Holiday editions",
-      "type": "choice",
-      "default": "auto",
-      "options": [
-        [
-          "auto",
-          "Auto, by the date"
-        ],
-        [
-          "off",
-          "Off"
-        ],
-        [
-          "xmas",
-          "Christmas"
-        ],
-        [
-          "thanks",
-          "Thanksgiving"
-        ],
-        [
-          "newyear",
-          "New Year"
-        ],
-        [
-          "july4",
-          "Fourth of July"
-        ]
-      ]
     },
     {
       "key": "warnOil",
@@ -1476,10 +2004,16 @@
         }
       ]
     },
-    "tankLitres": 65,
+    "tankLitres": 40,
     "engine": {
-      "torqueNm": 500,
-      "powerKw": 285
+      "torqueNm": 300,
+      "powerKw": 135
+    },
+    "ev": {
+      "motorKw": 80,
+      "engineKw": 135,
+      "totalKw": 215,
+      "batteryKwh": 10.4
     }
   }
 }

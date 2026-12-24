@@ -38,9 +38,9 @@ mgu.run({
         if (!hud) return;
         new Page(ctx, hud, {
             title: ctx.spec.title, what: 'cluster',
-            look: { name: 'Themes', style: 'hero', tags: { gt3: 'race dash', m: 'M8 style', mview: 'M3 / M5 look', vector: 'music panel', sport: 'Live Cockpit', minimal: 'just the speed', track: 'tyres + temps', drag: '0-60 timer', rally: 'rev arc · G-meter', retro80s: '80s digital', cruise: 'calm · trip', dyno: 'safety tiles', ribbon: 'calm · holidays' } },
+            look: { name: 'Themes', style: 'hero', tags: { e330: 'híbrido plug-in', tiles: 'blocos · tendência', tiles_map: 'blocos · mapa', tiles_full: '12 blocos', tiles_song: 'blocos · música', twin: 'ponteiros · mapa', shift: 'arco de luzes', horizon: 'linha · mapa', trip: 'mapa · autonomia', circuit: 'marcha · luzes', flow: 'fluxo de energia', music: 'capa · música', night: 'vermelho noturno', eighties: 'digital', blades: 'lâminas · mapa', vinyl: 'disco', road: 'estrada', tape: 'fita', eclipse: 'mapa redondo', mycar: 'carro · pneus', calm: 'só o necessário', gt3: 'race dash', m: 'M8 style', mview: 'M3 / M5 look', vector: 'music panel', sport: 'Live Cockpit', minimal: 'just the speed', track: 'tyres + temps', drag: '0-60 timer', rally: 'rev arc · G-meter', retro80s: '80s digital', cruise: 'calm · trip', dyno: 'safety tiles', ribbon: 'calm' } },
             tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'gmeter', 'settings'],
-            settings: ['units', 'tempUnits', 'pressureUnits', 'powerUnits', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'cameraNotch', 'keepStrip', 'autoStart', 'holiday', 'demo'],
+            settings: ['language', 'evRangeFull', 'units', 'tempUnits', 'pressureUnits', 'powerUnits', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'cameraNotch', 'keepStrip', 'autoStart', 'demo'],
             // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
             modeCheck: ['HMI', 'MDrive', 'Engine', 'Sport2'],
         }).start();

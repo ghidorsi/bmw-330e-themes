@@ -31,6 +31,10 @@ function loadFont(name) {
 function glyphOf(font, ch) {
     const g = font.metrics.glyphs[ch];
     if (g) return g;
+    if (ch > '\x7f') {                     // an accented letter this font lacks: the plain one
+        const p = font.metrics.glyphs[ch.normalize('NFD').charAt(0)];
+        if (p) return p;
+    }
     if (!warnedMissing.has(ch)) { warnedMissing.add(ch); console.warn('[hud_text] font has no glyph for ' + JSON.stringify(ch)); }
     return font.metrics.glyphs[' '] || { x: 0, y: 0, w: 0, h: 0, ox: 0, advance: 0 };
 }

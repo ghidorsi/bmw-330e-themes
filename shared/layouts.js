@@ -45,7 +45,11 @@ const TYPES = {
     ribbon: ['curve', 'span'],
     deco: [],
     nav: [],
+    evgauge: ['center', 'r'],
+    evsong: [],
+    evbatt: [],
 };
+Object.assign(TYPES, require('./pieces').TYPES);
 const CLASSES = ['ambient', 'content', 'overlay', 'alert'];
 
 class Layouts {

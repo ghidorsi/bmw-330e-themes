@@ -10,6 +10,8 @@ Puts your own readouts on the windshield HUD: gear, a shift bar, boost, oil and 
 
 ## Layouts
 
+**330e** goes with the 330e cluster theme: the same arc in small, two readings that change with the drive mode, and the song (`tools/gen_e330_hud.py`). Seventeen more go with the other plug-in hybrid themes (the four tile themes share **Blocos**), made by `tools/gen_themes_hud.py`. BMW's turn arrow takes the two readings' place while a route runs.
+
 <table align="center">
   <tr>
     <th align="center">Daily</th>
@@ -132,8 +134,6 @@ Layout, drive mode switching, which sensor each readout shows, where the HUD sit
 
 **Temperatures only when they matter** (off by default): oil and coolant show only while cold (blue), warming up (yellow) or over their limit (red). The outside temperature always turns blue at 3°C (37°F) and under, when ice is possible.
 
-**Holiday editions:** Auto (the default) puts on holiday colours by the date: Christmas (red, green and gold, a string of glowing Christmas lights along the top of the HUD, the shift lights as coloured bulbs, and MERRY CHRISTMAS while you're stopped), Thanksgiving, New Year and the Fourth of July, each with its own lights. The lights twinkle gently only while you're stopped; nothing moves on the glass while you drive. Or pick one, or Off.
-
 **Switching off:** the app puts nothing new on the HUD while the car is switching on or off, and takes its layers down at switch-off, so cluster-render never counts it against the HUD.
 
 The last line of the Settings tab says what the HUD is doing, the drive mode it sees, and why anything is not drawn (for example "waiting: another app has this display").
@@ -161,7 +161,7 @@ Tested on a 2020 X3 M40i. It runs, a HUD layout and a cluster theme show togethe
 - the other layouts on the glass: nothing cut off on the right, nothing under BMW's speed or sign;
 - the clock with a named time zone, and the fuel % from the engine unit;
 - how the colours look on the real glass, especially the M blues in sunlight;
-- directions, Play demo, the count-in shift lights and the holiday colours (0.13.0).
+- directions, Play demo and the count-in shift lights (0.13.0).
 
 See [Use at your own risk](../../README.md#use-at-your-own-risk) before installing.
 

@@ -12,6 +12,25 @@ Redraws the whole instrument cluster in a theme of your choice. Open **Cluster T
 
 Every theme fills the cluster and shows its own clock, range and outside temperature along the bottom, in the theme's style. Only BMW's gear letter at the bottom right stays uncovered: when a theme covers it, BMW draws a black box over the theme (issue #5). Every theme shows the drive mode (Comfort, Sport and so on) next to the gear. On M cars and some others, like the G22 4 Series, BMW still draws two boxes; turn on Leave BMW's bottom strip clear and the theme ends just above BMW's strip, which then shows BMW's own clock, range and outside temperature.
 
+### 330e
+
+For a plug-in hybrid, in Portuguese (English and Spanish in Settings). Made by `tools/gen_e330.py`; values in `shared/ev.js`.
+
+- **Middle:** one arc for both motors: charging, electric power up to the electric motor's limit at the top, then full power.
+- **Electric:** battery, electric range and kW. **Hybrid:** what each motor gives, and the gear. **Sport:** big gear, total power, shift lights. **Plugged in:** a big battery with the time left.
+- **Right:** the Waze map when it is on, else total power; the song's title and artist.
+- **Not checked on a 330e yet:** the battery's power reading (seen on an X5 45e). Electric range is an estimate: charge x the "electric range when full" setting.
+
+### The other plug-in hybrid themes
+
+Twenty more, each with its own Electric, Hybrid, Sport and charging faces (Sport is drawn round the gear, in a colour of its own), the song's title and artist, and Portuguese, English or Spanish. Made by `tools/gen_themes.py` from the pieces in `shared/pieces.js`; colours in `shared/phev_themes.js`.
+
+- **Tiles:** Blocos (six, with trend lines), Blocos com mapa, Blocos completo (twelve), Blocos com música. Every tile's reading can be changed in Settings, Readouts, for each kind of driving.
+- **Gauges and numbers:** Dois mostradores, Luzes de troca, Horizonte, Viagem, Pista, Fluxo, Música, Noite, Calma.
+- **Drawn their own way:** Anos 80, Lâminas, Vinil, Estrada, Fita, Eclipse, Meu carro.
+
+Where a face has a map window, it shows where the power goes until Waze's map is there. The road and the car are drawings: nothing around the car is measured. **Not run in a car yet.**
+
 ### GT3
 
 A race dash.
@@ -118,8 +137,6 @@ A safety dash for hard pulls, in BMW M colours: twelve tiles in a grid (rpm, spe
 
 Calm and premium. One ribbon of light runs along under the top edge of the cluster and fills with the revs, cool white warming to amber, then red near the redline, with a dot and a number at every thousand (the last two in red). The speed sits in the middle in big thin numbers with the gear in a small frame above it. Oil, coolant and boost are on the left, and fuel and your average speed this drive on the right.
 
-**Holiday editions:** Christmas (the ribbon becomes a string of coloured bulbs that light up with the revs, with falling snow), Thanksgiving (falling maple leaves), New Year (bubbles and gold confetti) and the Fourth of July (fireworks), each with its own colours and a greeting under the speed. The decorations stay clear of the numbers. Set by **Holiday editions** in Settings.
-
 <p align="center"><img src="../../docs/images/cluster-ribbon.png" width="900" alt="Ribbon theme"></p>
 <p align="center"><img src="../../docs/images/cluster-ribbon-christmas.png" width="900" alt="Ribbon theme, Christmas edition"></p>
 
@@ -158,7 +175,6 @@ More themes are on the way.
 - **Leave room for the driver camera** (off by default): for newer cars with a driver attention camera in the top middle of the cluster, where other cars show the model badge. The shift lights and rev bars (GT3, Track, Dyno, Rally) become two mirrored wings either side of the camera that fill from the outer ends in towards it and meet at the shift point, Track's rpm numbers are left out, M's logo is hidden, and Ribbon's ribbon dips under the camera instead. The camera's spot is taken from where the badge sits on a car without one. Not yet tested on a car with a camera; please report how it lines up on yours.
 - **Leave BMW's bottom strip clear** (off by default): for cars where BMW draws black boxes over the theme even with its gear letter uncovered (M cars, the G22 4 Series). The theme ends just above BMW's bottom strip and BMW's own clock, range and outside temperature show there instead of the theme's. Nothing is squeezed.
 - **Start with the car** (on by default): the theme comes up by itself when the car starts. Turned off, nothing is drawn until you open the app.
-- **Holiday editions:** a string of glowing holiday lights along the top of every theme (between the two dials on M view), and Ribbon's own holiday edition. Auto (the default) puts them on by the date: Thanksgiving in its week (Monday to Sunday), Christmas from December 1 to 26, New Year from December 27 to January 2, and the Fourth of July from July 1 to 5, then takes them off again. Or pick one holiday to keep it on, or Off. The date follows the Time zone (clock) setting.
 - **G-meter** (its own tab): the range (0.8, 1.0, 1.2, 1.5 or 2.0 g at the edge; 1.2 by default), the trail (off, 1, 2 or 4 seconds), **Swap left / right** (if the dot goes the wrong way in a turn) and **Brake on top**, the best left, right, accelerating, braking and overall g of the drive with a Reset button, and a live copy of the meter. The g comes from the car's own acceleration sensor: parked on level ground it reads 0.00, and a hill adds a little.
 - **Demo data:** fake driving data for trying it out parked. It switches back to the car's own data as soon as the car moves faster than 5 km/h.
 - **Calibration grid:** a theme that draws lines every 50 px with labels, for checking on a photo where things land on the real screen. It also carries a few test marks used to measure cluster-render's limits on the car.

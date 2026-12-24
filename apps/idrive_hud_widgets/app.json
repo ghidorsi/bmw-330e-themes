@@ -29,14 +29,15 @@
     "screen.js",
     "runs.js",
     "tz.js",
-    "holidays.js",
     "nav.js",
     "hud_nav.js",
     "vehicle_state.js",
     "shift_cue.js",
     "smart_temps.js",
-    "hud_holiday.js",
-    "garland.js"
+    "lang.js",
+    "ev.js",
+    "pieces.js",
+    "phev_themes.js"
   ],
   "signals": {
     "de.bmw.infotainment.vehicle.CDS": {
@@ -137,11 +138,83 @@
       "key": "hudLayout",
       "label": "Layout (when not by drive mode)",
       "type": "choice",
-      "default": "daily",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "daily",
@@ -211,11 +284,83 @@
       "key": "inComfort",
       "label": "In Comfort (Daily by default; BMW keeps its speed bottom-left)",
       "type": "choice",
-      "default": "daily",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "daily",
@@ -271,11 +416,83 @@
       "key": "inSport",
       "label": "In Sport (off by default: BMW's Sport HUD takes the middle)",
       "type": "choice",
-      "default": "off",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "daily",
@@ -331,11 +548,83 @@
       "key": "inEco",
       "label": "In Eco Pro (off by default: BMW's own HUD)",
       "type": "choice",
-      "default": "off",
+      "default": "e330",
       "options": [
         [
           "off",
           "Off (BMW's own HUD)"
+        ],
+        [
+          "e330",
+          "330e"
+        ],
+        [
+          "tiles",
+          "Blocos"
+        ],
+        [
+          "twin",
+          "Dois mostradores"
+        ],
+        [
+          "shift",
+          "Luzes de troca"
+        ],
+        [
+          "horizon",
+          "Horizonte"
+        ],
+        [
+          "trip",
+          "Viagem"
+        ],
+        [
+          "circuit",
+          "Pista"
+        ],
+        [
+          "flow",
+          "Fluxo"
+        ],
+        [
+          "music",
+          "Música"
+        ],
+        [
+          "night",
+          "Noite"
+        ],
+        [
+          "eighties",
+          "Anos 80"
+        ],
+        [
+          "blades",
+          "Lâminas"
+        ],
+        [
+          "vinyl",
+          "Vinil"
+        ],
+        [
+          "road",
+          "Estrada"
+        ],
+        [
+          "tape",
+          "Fita"
+        ],
+        [
+          "eclipse",
+          "Eclipse"
+        ],
+        [
+          "mycar",
+          "Meu carro"
+        ],
+        [
+          "calm",
+          "Calma"
         ],
         [
           "daily",
@@ -539,10 +828,65 @@
       "hidden": true
     },
     {
+      "key": "language",
+      "label": "Idioma / Language",
+      "type": "choice",
+      "default": "pt",
+      "options": [
+        [
+          "pt",
+          "Português"
+        ],
+        [
+          "en",
+          "English"
+        ],
+        [
+          "es",
+          "Español"
+        ]
+      ]
+    },
+    {
+      "key": "evRangeFull",
+      "label": "330e: electric range when full",
+      "type": "number",
+      "unit": "km",
+      "default": 40,
+      "steps": [
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62,
+        64,
+        66,
+        68,
+        70
+      ]
+    },
+    {
       "key": "units",
       "label": "Units",
       "type": "choice",
-      "default": "us",
+      "default": "metric",
       "options": [
         [
           "us",
@@ -558,7 +902,7 @@
       "key": "clock",
       "label": "Clock",
       "type": "choice",
-      "default": "12h",
+      "default": "24h",
       "options": [
         [
           "12h",
@@ -717,7 +1061,7 @@
       "label": "Fuel tank size",
       "type": "number",
       "unit": "L",
-      "default": 65,
+      "default": 40,
       "steps": [
         30,
         31,
@@ -807,7 +1151,7 @@
       "label": "Redline (shift light)",
       "type": "number",
       "unit": "rpm",
-      "default": 7000,
+      "default": 6500,
       "steps": [
         5500,
         6000,
@@ -883,38 +1227,6 @@
       "label": "Show boost (Sport layout)",
       "type": "bool",
       "default": true
-    },
-    {
-      "key": "holiday",
-      "label": "Holiday editions",
-      "type": "choice",
-      "default": "auto",
-      "options": [
-        [
-          "auto",
-          "Auto, by the date"
-        ],
-        [
-          "off",
-          "Off"
-        ],
-        [
-          "xmas",
-          "Christmas"
-        ],
-        [
-          "thanks",
-          "Thanksgiving"
-        ],
-        [
-          "newyear",
-          "New Year"
-        ],
-        [
-          "july4",
-          "Fourth of July"
-        ]
-      ]
     },
     {
       "key": "warnOil",
@@ -1185,6 +1497,12 @@
         }
       ]
     },
-    "tankLitres": 65
+    "tankLitres": 40,
+    "ev": {
+      "motorKw": 80,
+      "engineKw": 135,
+      "totalKw": 215,
+      "batteryKwh": 10.4
+    }
   }
 }

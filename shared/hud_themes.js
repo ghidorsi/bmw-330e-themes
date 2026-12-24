@@ -162,8 +162,20 @@ const THEMES = {
     },
     // Ribbon (layout ribbon.json, Nov 13 2026): calm and premium. One ribbon of light under the hood line fills with the
     // revs (cool white, warming to amber, red at the top), a huge thin speed, thin side columns. Extra roles: gear (the
-    // gear number), ribbon (the line's gradient), greeting (the {{holiday}} text). holidays: true = the holiday
-    // editions below (ribbon_<key>, shared/holidays.js) replace it while the "holiday" setting picks one.
+    // gear number), ribbon (the line's gradient).
+    // 330e (layout e330.json, tools/gen_e330.py): a plug-in hybrid's gauge. Extra roles: ev (electric), gas (petrol),
+    // charge (energy coming back), chargeFill, tile (the song tile), lights (the shift lights: red, green, yellow, blue).
+    e330: {
+        name: '330e',
+        fg: [244, 247, 252, 255], dim: [150, 163, 178, 255], track: [30, 40, 50, 255], arc: [57, 198, 255, 255],
+        glow: 0, stripe: false,
+        bar: { low: [244, 247, 252], mid: [255, 210, 40], high: [255, 59, 48], midAt: 'shift' },
+        rev: { from: [244, 247, 252], to: [255, 210, 40] },
+        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [90, 107, 124, 255], head: [244, 247, 252, 255],
+        ink: [12, 12, 14, 255], accent: [102, 178, 255, 255], well: [0, 0, 0, 255],
+        ev: [57, 198, 255, 255], gas: [255, 157, 69, 255], charge: [74, 222, 128, 255], chargeFill: [34, 168, 97, 255],
+        tile: [24, 34, 46, 255], lights: [[255, 59, 48], [244, 247, 252], [255, 210, 40], [102, 178, 255]],
+    },
     ribbon: {
         name: 'Ribbon',
         fg: [244, 241, 234, 255], dim: [107, 122, 140, 255], track: [29, 39, 51, 255], arc: [201, 180, 138, 255],
@@ -173,65 +185,9 @@ const THEMES = {
         bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [107, 122, 140, 255], head: [201, 180, 138, 255],
         ink: [12, 12, 14, 255], accent: [201, 180, 138, 255], well: [0, 0, 0, 255], gear: [233, 215, 173, 255],
         ribbon: { stops: [[159, 211, 255], [255, 255, 255], [255, 196, 107], [255, 90, 60], [255, 42, 42]], at: [0.55, 0.8, 0.93, 1] },
-        holidays: true,
-        deco: 0,
-        greeting: '',
-    },
-    ribbon_xmas: {
-        name: 'Ribbon · Christmas',
-        fg: [246, 241, 230, 255], dim: [127, 154, 136, 255], track: [29, 39, 51, 255], arc: [232, 194, 90, 255],
-        glow: 0, stripe: false,
-        bar: { low: [255, 58, 58], mid: [255, 211, 107], high: [255, 42, 42], midAt: 'shift' },
-        rev: { from: [255, 58, 58], to: [255, 211, 107] },
-        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [127, 154, 136, 255], head: [232, 194, 90, 255],
-        ink: [12, 12, 14, 255], accent: [232, 194, 90, 255], well: [0, 0, 0, 255], gear: [232, 194, 90, 255],
-        ribbon: { stops: [[255, 58, 58], [47, 220, 106], [255, 211, 107], [79, 163, 255], [255, 26, 26]], at: [0.5, 0.8, 0.86, 1] },
-        bulbs: true,
-        wire: [31, 58, 42],
-        deco: 1,
-        decoColors: [[255, 255, 255], [255, 255, 255], [255, 255, 255]],
-        greeting: 'MERRY CHRISTMAS',
-    },
-    ribbon_thanks: {
-        name: 'Ribbon · Thanksgiving',
-        fg: [251, 238, 221, 255], dim: [160, 138, 112, 255], track: [29, 39, 51, 255], arc: [224, 135, 58, 255],
-        glow: 0, stripe: false,
-        bar: { low: [201, 162, 74], mid: [255, 154, 60], high: [255, 42, 42], midAt: 'shift' },
-        rev: { from: [201, 162, 74], to: [255, 154, 60] },
-        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [160, 138, 112, 255], head: [224, 135, 58, 255],
-        ink: [12, 12, 14, 255], accent: [224, 135, 58, 255], well: [0, 0, 0, 255], gear: [224, 135, 58, 255],
-        ribbon: { stops: [[201, 162, 74], [255, 217, 160], [255, 154, 60], [224, 69, 31], [255, 42, 26]], at: [0.5, 0.8, 0.93, 1] },
-        deco: 5,
-        decoColors: [[224, 135, 58], [201, 80, 42], [217, 164, 65]],
-        greeting: 'HAPPY THANKSGIVING',
-    },
-    ribbon_newyear: {
-        name: 'Ribbon · New Year',
-        fg: [255, 248, 232, 255], dim: [154, 146, 126, 255], track: [29, 39, 51, 255], arc: [242, 207, 114, 255],
-        glow: 0, stripe: false,
-        bar: { low: [185, 162, 106], mid: [255, 210, 74], high: [255, 42, 42], midAt: 'shift' },
-        rev: { from: [185, 162, 106], to: [255, 210, 74] },
-        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [154, 146, 126, 255], head: [242, 207, 114, 255],
-        ink: [12, 12, 14, 255], accent: [242, 207, 114, 255], well: [0, 0, 0, 255], gear: [242, 207, 114, 255],
-        ribbon: { stops: [[185, 162, 106], [255, 244, 214], [255, 210, 74], [255, 106, 58], [255, 42, 42]], at: [0.5, 0.8, 0.93, 1] },
-        deco: 4,
-        decoColors: [[242, 207, 114], [255, 255, 255], [217, 176, 74]],
-        greeting: 'HAPPY NEW YEAR',
-    },
-    ribbon_july4: {
-        name: 'Ribbon · Fourth of July',
-        fg: [244, 246, 255, 255], dim: [125, 140, 171, 255], track: [29, 39, 51, 255], arc: [255, 75, 75, 255],
-        glow: 0, stripe: false,
-        bar: { low: [58, 107, 255], mid: [255, 128, 128], high: [255, 42, 42], midAt: 'shift' },
-        rev: { from: [58, 107, 255], to: [255, 128, 128] },
-        bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [125, 140, 171, 255], head: [255, 75, 75, 255],
-        ink: [12, 12, 14, 255], accent: [255, 75, 75, 255], well: [0, 0, 0, 255], gear: [255, 75, 75, 255],
-        ribbon: { stops: [[58, 107, 255], [255, 255, 255], [255, 128, 128], [255, 51, 51], [255, 26, 26]], at: [0.5, 0.8, 0.93, 1] },
-        deco: 3,
-        decoColors: [[255, 75, 75], [111, 149, 255], [255, 255, 255]],
-        greeting: 'FOURTH OF JULY',
     },
 };
+Object.assign(THEMES, require('./phev_themes'));
 // every theme: the shift-point red, used by "hot" (the gear and SHIFT at the shift point, the rev bar past it)
 Object.keys(THEMES).forEach((k) => { THEMES[k].hot = [255, 42, 42, 255]; });
 

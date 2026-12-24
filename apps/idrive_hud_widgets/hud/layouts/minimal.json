@@ -82,22 +82,6 @@
       "toggle": "!navDirections=off",
       "class": "overlay",
       "z": 20
-    },
-    {
-      "id": "greeting",
-      "type": "text",
-      "z": 10,
-      "x": 370,
-      "y": 140,
-      "w": 300,
-      "h": 20,
-      "text": "{{greeting}}",
-      "font": "label",
-      "color": "greet",
-      "align": "center",
-      "spacing": 1,
-      "navHide": true,
-      "class": "overlay"
     }
   ]
 }

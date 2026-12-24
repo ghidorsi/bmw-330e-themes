@@ -141,14 +141,11 @@
  *             y = a u^2 + b u + c with u = (x - cx) / half, "curve" [a, b, c], "span" [x0, x1, cx, half]; lit up to rpm / the bar
  *             max, coloured by the theme's "ribbon" { stops: 5 rgb, at: [4 of 0..1] } with a glow, a dot at every thousand (the
  *             last two red). "dip" px: while "Leave room for the driver camera" is on, the middle drops this far (the ends stay)
- *             so the line passes under the camera. A theme with "bulbs": true draws a string of Christmas bulbs instead.
+ *             so the line passes under the camera.
  *             Its numbers are text widgets toggled by the virtual setting "ribScale" (thousands on the scale, "c" added
  *             while the camera dip is on: "7", "7c").
  *   deco      effect layer (shaders.js deco): the Ribbon theme's whole backdrop: role "bg" over the panel, a rounded frame
- *             "pill" [x, y, w, h] (role "accent") round the gear, and the theme's holiday art ("deco": 1 snow, 2 unused,
- *             3 Fourth of July, 4 New Year, 5 Thanksgiving; colours "decoColors" [3 rgb]) kept out of "keep" [[x0, y0, x1,
- *             y1] x up to 4]. The holiday comes from the "holiday" setting (shared/holidays.js): a layout whose theme has
- *             "holidays": true is drawn in "<theme>_<holiday>" while one is on.
+ *             "pill" [x, y, w, h] (role "accent") round the gear.
  *   nav       image layer, always its own (never packed): turn-by-turn directions, Redline's (cauliflowermossgrape/
  *             idrive7-apps, MIT; shared/nav.js reads BMW's guidance service, shared/hud_nav.js draws the 200x76 picture:
  *             arrow, distance, street or lanes, "then", roundabouts). The picture is always 200x76; the widget's w / h
@@ -206,18 +203,6 @@
  *   the box is cut to fit, ending in "...".
  * Switch-off guard (vehicle_state.js): no new layer while BMW's vehicle state is off / switching on / off, the layers
  *   dropped at 12 or 5 and under, built again when the car is on.
- * HUD holiday colours (shared/hud_holiday.js, the "holiday" setting on the HUD target): the theme's accents in the holiday's
- *   colours, Christmas lights as a string of bulbs, and {{greeting}} (MERRY CHRISTMAS, ...) only while the car stands.
- *   garland   image layer(s), never written in a layout: the holiday light string (shared/garland.js, Nov 13 2026). While the
- *             "holiday" setting picks a holiday (holidays.js, either app) every layout gets one at rebuild time, as the
- *             demo's DEMO tag: glowing C9 bulbs on a thin wire (colours: hud_holiday.js garland()) hung in swags under the
- *             hood line on the cluster, along the top of the visible window on the HUD (tiny "fairy lights" in the strip
- *             above a shift bar that fills the top), kept off every widget, the camera notch ("cameraNotch") and BMW's own
- *             HUD area; split round what is in the way, smaller bulbs where the top is tight, none without room. Not on
- *             the calibration layouts nor a theme with its own holiday art (Ribbon). Each stretch is its own image layer
- *             ("own"), all on the first connection with room for them; past 28 layers in all they share one. Drawn on the
- *             CPU once; while the car stands (under 3 km/h) a few bulbs dim for a moment (at most 4 redraws a second, only
- *             those bulbs' rects sent), moving nothing changes. The rebuild log line "holiday lights" gives its boxes.
  * Text "colorBy": "verdict" colours it by the last shift's grade. Text "near": ["speed" | "rpm", i] turns it
  * "nearColor" (fg) while scale label i is the one nearest the value (BMW lights up the label by the needle).
  *
@@ -225,6 +210,14 @@
  * more), so idle wobble doesn't show, as on BMW's own tach. Shift scoring uses the raw rpm.
  * Boost: FES displayBoostPressure while it's valid, else (app.json config.dme) the engine unit over
  * read-only UDS, absolute pressure minus outside air pressure, as cauliflowermossgrape's car_vitals does.
+ *
+ * 330e pieces (Nov-Dec 2026, layout made by tools/gen_e330.py; values from ev.js):
+ *   evgauge   effect layer: one arc for a plug-in hybrid, charging -120..-80 degrees, electric -80..0, full power 0..120
+ *             (0 = the electric motor's limit, straight up): "center" [x, y] (layer px), "r", "band"; lit from zero to the needle
+ *   evsong    effect layer: a note tile and the song's progress line under the title; see-through while nothing plays
+ *   evbatt    effect layer: the big battery of the charging screen
+ * "toggle": "drv=electric" (hybrid, sport, charge): only for that kind of driving; the layout is built again when it changes.
+ * {{L:<word>}} a word in the "language" setting (lang.js); {{ev:<what>}} a hybrid value with its unit (ev.js).
  *
  * Text tokens: {{speed}} {{u:speed}} {{oil}} {{coolant}} {{boost}} {{u:boost}} {{rpm}}
  * {{gear}} (P / R / N, D3 / S3 / M3 by the shifter programme, or just 3 when the selector position is unknown), {{gearnum}} (3, or P / R / N)
@@ -277,13 +270,10 @@ const Screen = require('./screen');
 const badges = require('./badges');
 const Runs = require('./runs');
 const tz = require('./tz');
-const holidays = require('./holidays');
 const VehicleState = require('./vehicle_state');    // the switch-off guard: no new layer while the car switches off
 const ShiftCue = require('./shift_cue');            // the count-in shift lights (setting "shiftCue")
 const smartTemps = require('./smart_temps');        // "showWhen": "abnormal", temperature colours, slot bumping
-const hudHoliday = require('./hud_holiday');
 const DemoShow = require('./demo_script');
-const Garland = require('./garland');               // the holiday light string (widget type "garland")
 const DEMO_AMBER = [255, 176, 40];      // the DEMO tag's colour
 const CAL_LAYOUTS = { grid: true, wincal: true, mapcal: true };
 // sharing the HUD with other kit apps (Redline, issue #4): kit/runtime/hud_claim.js, from cauliflowermossgrape's kit
@@ -295,7 +285,10 @@ const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true, garland: true };
+const lang = require('./lang');                    // the words of a theme, by the "language" setting
+const pieces = require('./pieces');                // the plug-in hybrid themes' building blocks (types p_...)
+const Ev = require('./ev');                        // a plug-in hybrid's electric side
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 // an image layer is "stalled" until its first pixels reach cluster-render, which after a rebuild takes a second or two
 // through the upload budget: normal. Only one still stalled this long is logged as a problem (and its recovery)
@@ -340,6 +333,8 @@ const TILE_BAR = {
     coolant: { raw: 'coolant', min: 40, max: 130, z: 1 }, intake: { raw: 'intake', min: 0, max: 80, z: 1 },
     ambient: { raw: 'ambient', min: -20, max: 45 }, gLat: { raw: 'gLat', min: 0, max: 1.2, z: 1, abs: true },
     gLong: { raw: 'gLong', min: 0, max: 1.2, z: 1, abs: true }, fuel: { raw: 'fuel', min: 0, max: 1 },
+    evKw: { raw: 'evKw', min: -40, max: 80 }, evMotor: { raw: 'evKwPct', min: 0, max: 100 }, evEngine: { raw: 'iceKwPct', min: 0, max: 100 },
+    evTotal: { raw: 'totKw', min: 0, max: 215 }, evRange: { raw: 'evSoc', min: 0, max: 100 },
     range: { raw: 'range', min: 0, max: 700 }, hvSoc: { raw: 'hvSoc', min: 0, max: 100 },
 };
 const TILE_MAX = 14;       // half a flash: red, then the normal colour
@@ -349,12 +344,13 @@ const MVIEW_SPEED = { us: 200, metric: 330 };
 const VDASH_RPM = 8000;            // the Vector theme's rev counter: 0..8
 const MEDIA_IF = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';   // the head unit's now playing (front)
 const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
-/** A song's text for the baked fonts: accents dropped, curly quotes and dashes made plain, the rest left out. */
+/** A song's text for the baked fonts: accents kept, curly quotes and dashes made plain, the rest left out. */
 function mediaText(v) {
     let t = String(v === undefined || v === null ? '' : v);
-    try { t = t.normalize('NFD'); } catch (e) { /* no ICU: keep it */ }
-    return t.replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
-        .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+    // Latin-1 letters stay as they are (a font without them draws the plain letter, hud_text.js); others lose their accent
+    try { t = t.normalize('NFC').replace(/[^\x20-\xff]/g, (c) => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')); } catch (e) { /* no ICU: keep it */ }
+    return t.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+        .replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7e\xa1-\xff]/g, '').replace(/\s+/g, ' ').trim();
 }
 /** Seconds as m:ss. */
 function clockOf(sec) { const t = Math.max(0, Math.floor(sec)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }   // its speed scale: 0..200 mph by 20, 0..330 km/h by 30 (linear)
@@ -507,6 +503,7 @@ function changes(was, now, w, h) {
 }
 function rgba(c) { return [c[0] / 255, c[1] / 255, c[2] / 255, (c[3] === undefined ? 255 : c[3]) / 255]; }
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 class HudApp {
     constructor(ctx) {
@@ -599,6 +596,8 @@ class HudApp {
         this.vstate = new VehicleState(this.log, () => this._guard('vehicle state', () => this._vehicleState()));
         this.cue = new ShiftCue(ctx.dataDir, this.log);
         this.slotBumps = {};             // { slot id: sensor id }: a hot temperature shown there for now (smart_temps.js)
+        this.ev = new Ev(this);
+        this.evKind = null;              // the kind (ev.js) the layout was built for, when it has "drv" toggles
         this._setupVehicleData();
         this.layouts.onChange(() => this._rebuild());
         ctx.settings.onChange((key) => {
@@ -649,14 +648,48 @@ class HudApp {
         const j = JSON.stringify(shown) + ' ' + ids.join(' ');
         this.needsBoost = /boost/.test(j);
         this.needsIntake = /intake/.test(j);
-        this.needsHv = /hvSoc/.test(j);
+        this.needsHv = /hvSoc|\{\{ev:|evSoc|evRange|p_car|p_flow/.test(j);
+        this.ev.need = /evgauge|\{\{ev:|evKw|totKw|evTotal|evMotor|p_car|p_flow|p_road|"drv=/.test(j);
         this.needsFuel = /fuel/i.test(j);
     }
     /** A sensor's value now, as its slot shows it ('--' without one). */
     sensorValue(sn) { return sn ? this._token(sn.tok) : '--'; }
     sensorUnit(sn) {
         if (!sn) return '';
+        if (sn.power) return this.ev._unit();
         return sn.unit ? sn.unit(this._us(sn.unit.kind)) : this._token('ampm');
+    }
+
+    /* ---------------- for pieces.js ---------------- */
+
+    pieceColor(role) { return color(this.theme, role); }
+    /** A bar's { v 0..1 or null, zero 0..1 (where it grows from), limit 0..1 or null }: "slot" (TILE_BAR) or "signal" / "min" / "max". */
+    pieceBar(b) {
+        const sn = b.slot ? this.slotSensor(this.activeName, b.slot, this.layoutSlots) : null, T = b.slot ? (sn && TILE_BAR[sn.id]) : null;
+        const raw = b.slot ? T && T.raw : b.signal, mn = T ? T.min : b.min || 0, top = T ? T.max : b.max, mx = top === 'rpm' ? this._barMax() : top;
+        if (!raw) return { v: null, zero: 0, limit: null };
+        let r = this._raw(raw);
+        if (T && T.abs && isNum(r)) r = Math.abs(r);
+        const f = (v) => clamp01((v - mn) / (mx - mn)), id = sn ? sn.id : b.signal, w = id === 'rpm' ? this.setting('redline') : WARN[id] ? this.setting(WARN[id]) : 0;
+        const lim = (b.slot || b.limit) && w > 0 && f(w) < 1 ? f(w) : null;
+        return { v: isNum(r) ? f(r) : null, zero: mn < 0 ? f(0) : 0, limit: lim };
+    }
+    /** The last pieces.SPARK_N seconds of a readout slot (0..1, oldest first), kept across rebuilds; sampled by _pieceTick. */
+    pieceTrend(slot) {
+        const sn = this.slotSensor(this.activeName, slot, this.layoutSlots), id = sn ? sn.id : '';
+        if (!this.trends) this.trends = {};
+        if (!this.trends[id]) { const v = this.pieceBar({ slot }).v; this.trends[id] = { at: 0, v: new Array(pieces.SPARK_N).fill(isNum(v) ? v : 0) }; }
+        const t = this.trends[id], s = Math.floor(Date.now() / 1000), v = this.pieceBar({ slot }).v;
+        for (let n = t.at ? Math.min(pieces.SPARK_N, s - t.at) : 1; n > 0; n--) { t.v.shift(); t.v.push(isNum(v) ? v : 0); }
+        t.at = s;
+        return t.v;
+    }
+    /** An R8 texture for a piece, kept per connection and widget until the connection goes (as _gEnvAsset). */
+    pieceAsset(x, w, h) {
+        if (!this.pieceTex) this.pieceTex = new Map();
+        const key = x.ci + ':' + w + 'x' + h + ':' + (x.w.tex || x.w.id);
+        if (!this.pieceTex.has(key)) this.pieceTex.set(key, x.c.asset({ target: this.target, format: 'r8', w, h, sampling: 'bilinear' }));
+        return this.pieceTex.get(key);
     }
 
     /* ---------------- the HUD's place ---------------- */
@@ -729,6 +762,8 @@ class HudApp {
     setting(key) {
         // "mapUp": not saved, the Waze map is showing inside the theme now (the setting on, waze.js says so)
         if (key === 'mapUp') return !!(this.waze && this.waze.up && this.ctx.settings.get('mapInTheme') === true);
+        // "drv": not saved, what a plug-in hybrid's theme is drawn for now: electric, hybrid, sport, charge (ev.js)
+        if (key === 'drv') return this.ev.kind();
         // "ribScale": not saved, the Ribbon's scale numbers to show: thousands on the bar, "c" while the camera dip is on
         if (key === 'ribScale') return String(this._barMax() / 1000) + (this._cameraOn() ? 'c' : '');
         const s = this.ctx.settings.item(key);
@@ -969,8 +1004,7 @@ class HudApp {
         this.tickTimer = setInterval(() => this._guard('tick', () => this._tick()), TICK_MS);
         // Auto theme: check for sunrise / sunset once a minute; the status line too
         this.themeTimer = setInterval(() => this._guard('theme check', () => {
-            if (this._themeName() !== this.themeName || this._nightDim() !== this.nightOn || this._hudHoliday() !== (this.hudHoliday || null) ||
-                this._holidayNow() !== (this.holidayAt || null)) this._rebuild();
+            if (this._themeName() !== this.themeName || this._nightDim() !== this.nightOn) this._rebuild();
             this._status();
             if (this.client.ready) this.client.status();      // the scene ids (scenesApart) can change: guard, update
         }), 60000);
@@ -1050,10 +1084,12 @@ class HudApp {
             const wantBoost = hasBoost && this.needsBoost && now - this.boostFesAt >= FRESH_MS;
             const wantIntake = hasIntake && this.needsIntake && now - intakeAsk >= 2000;   // a temperature: every 2 s is plenty
             const wantHv = this.needsHv && now - hvAsk >= (hvMiss >= 3 ? HV_RETRY_MS : HV_EVERY_MS);
+            const wantKw = this.ev.due(now);
             const wantFuel = this.needsFuel && now - fuelAsk >= (fuelMiss >= 3 ? FUEL_RETRY_MS : FUEL_EVERY_MS);
-            if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel)) return;
+            if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel && !wantKw)) return;
             busy = true;
             (async () => {
+                if (wantKw) await this.ev.read(rd);
                 if (wantFuel) {
                     fuelAsk = now;
                     const v = await rd.read(FUEL_OBD);
@@ -1107,6 +1143,7 @@ class HudApp {
         this.clients.forEach((c) => c.close());
         this.atlases.clear();
         if (this.gEnvTex) this.gEnvTex.clear();
+        if (this.pieceTex) this.pieceTex.clear();
     }
 
     /**
@@ -1401,49 +1438,11 @@ class HudApp {
 
     _themeName() {
         if (this.layoutTheme) {
-            // a theme with holiday editions (Ribbon): "<theme>_<holiday>" while the "holiday" setting picks one
-            const base = THEMES[this.layoutTheme];
-            if (!base || !base.holidays || !this.ctx.settings.item('holiday')) return this.layoutTheme;
-            const d = this._localDate(), h = holidays.pick(this.setting('holiday'), d.y, d.m, d.d);
-            return h && THEMES[this.layoutTheme + '_' + h] ? this.layoutTheme + '_' + h : this.layoutTheme;
+            return this.layoutTheme;
         }
         const t = this.setting('hudTheme');
         if (t !== 'auto') return t;
         return sun.isNight(Date.now(), ...this._sunPlace()) ? 'night' : this.setting('dayTheme');
-    }
-
-    /** The holiday the HUD is drawn in now (hud_holiday.js; the "holiday" setting, as Cluster Themes'), or null. */
-    _hudHoliday() {
-        if (this.target !== 'hud' || !this.ctx.settings.item('holiday')) return null;
-        const d = this._localDate();
-        return holidays.pick(this.setting('holiday'), d.y, d.m, d.d) || null;
-    }
-
-    /** The holiday the "holiday" setting picks today (holidays.js), or null: the light string's, on either target. */
-    _holidayNow() {
-        if (!this.ctx.settings.item('holiday')) return null;
-        const d = this._localDate();
-        return holidays.pick(this.setting('holiday'), d.y, d.m, d.d) || null;
-    }
-
-    /** The holiday whose light string (garland.js) this layout gets, or null: not on a calibration layout, nor on a
-     *  theme with holiday editions of its own (Ribbon hangs its own bulbs). */
-    _garlandHoliday(name, shown) {
-        if (['grid', 'wincal', 'mapcal'].indexOf(name) >= 0 || shown.some((w) => ['grid', 'gridlabels', 'swatch', 'swatchimg'].indexOf(w.type) >= 0)) return null;
-        const base = this.layoutTheme && THEMES[this.layoutTheme];
-        if (base && base.holidays) return null;
-        return this.holidayAt || null;
-    }
-
-    /** The light string's twinkle: while the car stands (under 3 km/h) a few bulbs dim for a moment, only their rects
-     *  sent, at most 4 times a second; while it moves every bulb is lit and nothing is sent. */
-    _garlandTick(x, now) {
-        if (!x.tw) return;
-        const sp = this.car.data().speed;
-        const changed = x.tw.step(now, isNum(sp) && sp < 3);
-        if (!changed.length) return;
-        const rects = x.tw.rects(changed);
-        if (rects.length) this._blit(x, rects, Buffer.concat(rects.map((r) => Garland.paint(x.w, x.tw.lvl, r))));
     }
 
     /** Night colours now: Cluster Themes' "nightDim" on Auto, a theme of the layout's own, and the sun down. */
@@ -1710,6 +1709,7 @@ class HudApp {
             return this.car.data().demo ? 31 : null;
         }
         if (name === 'rpm' && isNum(this.rpmF)) return this.rpmF;
+        if (/^(ev[SKA]|iceKw|totKw)/.test(name)) return this.ev.raw(name);
         if (name === 'hvSoc') return isNum(this.hvSoc) && Date.now() - this.hvSocAt < HV_STALE_MS ? this.hvSoc : this.car.data().demo ? 64 : null;
         if (name === 'fuel' || name === 'range' || name === 'ambient') {
             // the kit's demo drive has none of these: made-up but steady values while it runs
@@ -1775,10 +1775,18 @@ class HudApp {
             // the heading with the unit, for a slot with no unit of its own: "FUEL %" (a temperature's ° is on its value)
             if (kind === 'slotHeadU') { const u = sn && !sn.suffix ? this.sensorUnit(sn) : ''; return sn ? sn.head + (u ? ' ' + u : '') : ''; }
             if (kind === 'slotUnit') return this.sensorUnit(sn);
+            // the plug-in hybrid themes: the name in the "language" setting, the unit as people write it, an icon (font t_icon), a word for a temperature
+            if (kind === 'slotName') { const k = sn ? 's_' + sn.id : '', l = lang.word(k, this.setting('language')); return !sn ? '' : l !== k ? l : sn.name; }
+            if (kind === 'slotUnitLc') return lang.unit(this.sensorUnit(sn));
+            if (kind === 'slotIcon') return sn ? sn.icon || 'd' : '';
+            if (kind === 'slotState') { const v = sn && WARN[sn.id] && sn.id !== 'boost' ? this._raw(sn.id) : null; return isNum(v) ? lang.word(v < 70 ? 'cold' : this._overLimit(sn.id) ? 'hot' : 'ideal', this.setting('language')) : ''; }
             if (kind === 'slotSuffix') return sn && sn.suffix ? sn.suffix : '';
         }
         if (tok.indexOf('tyreP:') === 0) { const v = this._tyre('p', tok.slice(6)); return isNum(v) ? (usP ? fix(v * 14.5038, 0) : fix(v, 1)) : '--'; }
         if (tok.indexOf('tyreT:') === 0) { const v = this._tyre('t', tok.slice(6)); return isNum(v) ? String(Math.round(usT ? v * 9 / 5 + 32 : v)) : '--'; }
+        if (tok.indexOf('L:') === 0) return lang.word(tok.slice(2), this.setting('language'));
+        if (tok.indexOf('dial:') === 0) return String(Number(tok.slice(5)) * (us ? 20 : 30));      // the round speedometer's number i (0..8)
+        if (tok.indexOf('ev:') === 0) return this.ev.token(tok.slice(3));
         switch (tok) {
             case 'u:pressure': return usP ? 'psi' : 'bar';
             case 'intake': { const v = this._raw('intake'); return fix(isNum(v) ? (usT ? v * 9 / 5 + 32 : v) : v, 0); }
@@ -1802,11 +1810,6 @@ class HudApp {
             case 'boost': { const v = this._raw('boost'); return usP ? fix(isNum(v) ? v * 14.5038 : v, 1) : fix(v, 2); }
             case 'u:boost': return usP ? 'PSI' : 'BAR';
             case 'u:boostLc': return usP ? 'psi' : 'bar';
-            case 'holiday': return this.theme.greeting || '';
-            case 'greeting': {                  // the HUD's holiday greeting (hud_holiday.js), only while the car stands
-                const sp = this.car.data().speed;
-                return this.theme.hudGreeting && isNum(sp) && sp < 3 ? this.theme.hudGreeting : '';
-            }
             case 'u:temp': return usT ? '°F' : '°C';
             case 'u:speedLc': return us ? 'mph' : 'km/h';
             case 'u:distLc': return us ? 'mi' : 'km';
@@ -1965,7 +1968,6 @@ class HudApp {
         this.car.setRedline(this.setting('redline'));
         const name = this._layoutName();
         this.activeName = name;
-        this.holidayAt = this._holidayNow();     // the light string's holiday (garland.js); the minute timer rebuilds when it changes
         this.mapLayout = false;
         this.mapRect = null;
         this.mapShown = this.setting('mapUp');
@@ -1983,8 +1985,9 @@ class HudApp {
             return;
         }
         this.problem = null;
-        this.mapLayout = layout.widgets.some((w) => w.holeWhen === 'mapUp');
-        this.mapRect = this.mapLayout ? this._mapHostRect(layout) : null;
+        const faces = { widgets: layout.widgets.filter((w) => !(w.toggle && /drv=/.test(w.toggle) && !this._toggleOn(w.toggle))) };   // a hybrid theme's window moves with the mode
+        this.mapLayout = faces.widgets.some((w) => w.holeWhen === 'mapUp');
+        this.mapRect = this.mapLayout ? this._mapHostRect(faces) : null;
         // "mapLive" holds only while nothing else changes with the map (a widget toggled on mapUp needs the rebuild)
         this.mapLive = layout.mapLive === true && !layout.widgets.some((w) => typeof w.toggle === 'string' && w.toggle.indexOf('mapUp') >= 0);
         this._wazeWant();
@@ -1992,8 +1995,6 @@ class HudApp {
         this.layoutTheme = layout.theme && THEMES[layout.theme] ? layout.theme : null;
         this.themeName = this._themeName();
         this.theme = THEMES[this.themeName] || THEMES.classic;
-        this.hudHoliday = this._hudHoliday();      // the HUD's holiday colours (hud_holiday.js), null for none
-        if (this.hudHoliday) this.theme = hudHoliday.theme(this.theme, this.hudHoliday);
         this.nightOn = this._nightDim();
         if (this.nightOn) this.theme = dimTheme(this.theme, NIGHT_DIM);
         this.log.info('layout "' + layout.name + '", theme ' + this.theme.name + (this.layoutTheme ? '' : ' (' + this.setting('hudTheme') + ')'));
@@ -2008,6 +2009,7 @@ class HudApp {
         const shown = layout.widgets.filter((w) => !(w.toggle && !this._toggleOn(w.toggle)) && !(w.themes && w.themes.indexOf(this.themeName) < 0)
             && !(keepStrip && w.stripRow))
             .map((w) => (w.stripRow ? Object.assign({}, w) : w));
+        this.evKind = layout.widgets.some((w) => /^!?drv=/.test(w.toggle || '')) ? this.ev.kind() : null;
         this.shown = shown;              // for a scale to find its rev bar (driver camera wings)
         this._setNeeds(shown);
         // plan the layers first (a sheet's size is only known once every member is placed), then make them
@@ -2039,19 +2041,7 @@ class HudApp {
             }
             row.forEach((w) => { w.conn = best.ci; });
         }
-        // the holiday light string (garland.js): its own image layers on a connection with room for them
-        const gk = this._garlandHoliday(name, shown);
-        if (gk) {
-            // an empty model badge (Badge tab "none") is not in the string's way
-            const noBadge = !this._token('badge');
-            const gs = Garland.place(this.target, shown.filter((w) => !(noBadge && w.type === 'text' && w.text === '{{badge}}')), { camera: this._cameraOn(), colors: hudHoliday.garland(gk, this.target, this.nightOn),
-                cost: (l) => ({ counts: this._connCounts(this._plan(l, Math.floor(area / SHEET_AREA_FRAC), waste)) }) });
-            gs.forEach((g) => shown.push(g));
-            this.log.info('holiday lights (' + gk + '): ' + (gs.length ? gs.length + ' stretch' + (gs.length > 1 ? 'es' : '') + ', ' +
-                gs.reduce((a, g) => a + g.g.bulbs.length, 0) + ' bulbs (' + gs.map((g) => g.w + 'x' + g.h + ' at ' + g.x + ',' + g.y + ' scale ' + g.g.s).join(', ') + ')' +
-                ', connection ' + ((gs[0].conn || 0) + 1) : 'no room'));
-        }
-        // the demo show's DEMO tag (demo_script.js), after the light string (an empty tag must not take its place), at a free spot that costs the fewest layers and pixels. It is in every
+        // the demo show's DEMO tag (demo_script.js), at a free spot that costs the fewest layers and pixels. It is in every
         // layout (drawn empty until the show plays), so pressing Play changes one small image and rebuilds nothing;
         // the calibration layouts only get it while the show plays (there it would cost a layer)
         if (this.demo && (this.demo.playing() || !CAL_LAYOUTS[name])) {
@@ -2202,7 +2192,8 @@ class HudApp {
         const x = { w, ref, c, ci: sheet ? sheet.ci : this._connOf(w), sheet: sheet || null, last: null, lastPaint: 0, px: null };
         this.widgets.set(w.id, x);
         const t = this.theme;
-        if (w.type === 'atext') {
+        if (pieces.TYPES[w.type]) pieces.create(x, this);
+        else if (w.type === 'atext') {
             const a = this._atlas(w.font, x.ci);
             x.atlas = a;
             x.cells = Math.max(1, Math.min(32, isNum(w.cells) ? Math.floor(w.cells) : Math.floor(w.w / a.cellW)));
@@ -2217,7 +2208,6 @@ class HudApp {
             }
         } else if (w.type === 'gridlabels') this._paintGridLabels(x);
         else if (w.type === 'nav') this._navCreate(x);
-        else if (w.type === 'garland') { x.tw = new Garland.Twinkle(w); this._blit(x, null, Garland.paint(w, x.tw.lvl, null)); }
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         else if (w.type === 'sdash') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -2440,10 +2430,8 @@ class HudApp {
             c.uniform(ref, 'u_n', [wg ? Math.ceil(n / 2) : n]);
             c.uniform(ref, 'u_tail', [wg ? Math.ceil((w.tail || 0) / 2) : w.tail || 0]);
             c.uniform(ref, 'u_skip', wg ? [wg.s, wg.e] : [0, 0]);
-            // a holiday string of bulbs (hud_holiday.js "lightBulbs" [red, green, gold, blue]): u_round 2 = round lights in
-            // those colours in turn, through the same four colour uniforms
-            const B = t.lightBulbs;
-            c.uniform(ref, 'u_round', [B ? 2 : w.round ? 1 : 0]);
+            const B = t.lights;      // a theme's own [red, green, yellow, blue]
+            c.uniform(ref, 'u_round', [w.round ? 1 : 0]);
             c.uniform(ref, 'u_green', rgb(B ? B[1] : LIGHTS.green));
             c.uniform(ref, 'u_yellow', rgb(B ? B[2] : LIGHTS.yellow));
             c.uniform(ref, 'u_red', rgb(B ? B[0] : LIGHTS.red));
@@ -2460,25 +2448,29 @@ class HudApp {
             c.uniform(ref, 'u_track', rgba(t.track));
             c.uniform(ref, 'u_dot', rgb(t.dim));
             c.uniform(ref, 'u_red', rgb(t.hot));
-            c.uniform(ref, 'u_wire', rgb(t.wire || t.dim));
             c.uniform(ref, 'u_n', [this._barMax() / 1000]);
-            c.uniform(ref, 'u_bulbs', [t.bulbs ? 1 : 0]);
             c.uniform(ref, 'u_value', [0]);
             c.uniform(ref, 'u_flash', [0]);
         } else if (w.type === 'deco') {
-            const D = t.decoColors || [t.accent, t.fg, t.dim], keep = (w.keep || []).slice(0, 4);
             c.uniform(ref, 'u_size', [w.w, w.h]);
-            c.uniform(ref, 'u_mode', [t.deco || 0]);
             c.uniform(ref, 'u_bg', rgba(color(t, w.color || 'bg')));
-            c.uniform(ref, 'u_a', rgb(D[0]));
-            c.uniform(ref, 'u_b', rgb(D[1]));
-            c.uniform(ref, 'u_c', rgb(D[2]));
             c.uniform(ref, 'u_pill', w.pill ? [w.pill[0] - w.x, w.pill[1] - w.y, w.pill[2], w.pill[3]] : [0, 0, 0, 0]);
             c.uniform(ref, 'u_pc', rgb(color(t, 'accent')));
-            [0, 1, 2, 3].forEach((i) => {
-                const k = keep[i];
-                c.uniform(ref, 'u_k' + i, k ? [k[0] - w.x, k[1] - w.y, k[2] - w.x, k[3] - w.y] : [0, 0, 0, 0]);
-            });
+        } else if (w.type === 'evgauge') {
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_geo', [w.center[0], w.center[1], w.r, w.band || 44]);
+            c.uniform(ref, 'u_charge', rgb(color(t, 'charge')));
+            c.uniform(ref, 'u_ev', rgb(color(t, 'ev')));
+            c.uniform(ref, 'u_power', rgb(color(t, 'gas')));
+        } else if (w.type === 'evsong') {
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_tile', rgb(color(t, 'tile')));
+            c.uniform(ref, 'u_note', rgb(color(t, w.color || 'accent')));
+            c.uniform(ref, 'u_track', rgba(color(t, 'track')));
+        } else if (w.type === 'evbatt') {
+            c.uniform(ref, 'u_size', [w.w, w.h]);
+            c.uniform(ref, 'u_line', rgb(color(t, 'line')));
+            c.uniform(ref, 'u_fill', rgb(color(t, 'chargeFill')));
         } else if (w.type === 'fill') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
             c.uniform(ref, 'u_color', rgba(color(t, w.color || 'bg')));
@@ -2633,6 +2625,8 @@ class HudApp {
         if (!this.car.data().demo) this.runs.update(this.car.data().speed, now, this.setting('units') === 'us' ? 'us' : 'metric');
         this._trip(now);
         this._gTick(now);
+        this.ev.tick(now);
+        if (this.evKind && this.ev.kind() !== this.evKind && this.client.ready) this._rebuild();
         const b = this._boost();
         if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
         if (!this.client.ready) return;
@@ -2673,14 +2667,14 @@ class HudApp {
 
     _update(x, now, force) {
         const w = x.w;
-        if (w.type === 'atext') {
+        if (pieces.TYPES[w.type]) pieces.update(x, this, now);
+        else if (w.type === 'atext') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             const s = this._resolve(w.text);
             if (!force && s === x.last) return;
             x.last = s; x.lastPaint = now;
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
         } else if (w.type === 'nav') this._navUpdate(x, now, force);
-        else if (w.type === 'garland') this._garlandTick(x, now);
         else if (w.type === 'text') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"
@@ -2856,6 +2850,23 @@ class HudApp {
             x.c.uniform(x.ref, 'u_rpm', [vals[1]]);
             x.c.uniform(x.ref, 'u_fuel', [vals[2]]);
             x.c.uniform(x.ref, 'u_oil', [vals[3]]);
+        } else if (w.type === 'evgauge') {
+            const a = this._raw('evAngle'), v = isNum(a) ? Math.round(a * 4) / 4 : null;
+            if (!force && v === x.last) return;
+            x.last = v;
+            x.c.uniform(x.ref, 'u_a', [v === null ? -80 : v]);
+            x.c.uniform(x.ref, 'u_on', [v === null ? 0 : 1]);
+        } else if (w.type === 'evsong') {
+            const on = this._mediaOn() ? 1 : 0, p = on ? this._raw('mediaPct') : null;
+            const v = isNum(p) ? Math.round(clamp01(p / 100) * 250) / 250 : -1, key = on + '|' + v;
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_v', [on, v]);
+        } else if (w.type === 'evbatt') {
+            const s = this._raw('evSoc'), v = isNum(s) ? Math.round(clamp01(s / 100) * 500) / 500 : 0;
+            if (!force && v === x.last) return;
+            x.last = v;
+            x.c.uniform(x.ref, 'u_value', [v]);
         } else if (w.type === 'vdash') {
             const T = w.tach, q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 400) / 400;
             const frac = (g) => { const v = g && g.signal ? this._raw(g.signal) : null; return isNum(v) ? q((v - g.min) / (g.max - g.min)) : 0; };
@@ -3079,13 +3090,13 @@ class HudApp {
     }
 }
 
-/** A theme with its whites and greys (any colour with little tint) at k brightness; colours keep theirs. */
+/** A theme with its whites and greys (any colour with little tint, and its "dusk" roles) at k brightness; colours keep theirs. */
 function dimTheme(theme, k) {
     const out = {};
     Object.keys(theme).forEach((key) => {
         const c = theme[key];
         const grey = Array.isArray(c) && c.length >= 3 && Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 40;
-        out[key] = grey ? [Math.round(c[0] * k), Math.round(c[1] * k), Math.round(c[2] * k)].concat(c.length > 3 ? [c[3]] : []) : c;
+        out[key] = grey || (theme.dusk && theme.dusk.indexOf(key) >= 0) ? [Math.round(c[0] * k), Math.round(c[1] * k), Math.round(c[2] * k)].concat(c.length > 3 ? [c[3]] : []) : c;
     });
     out.name = theme.name;
     return out;

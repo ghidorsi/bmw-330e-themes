@@ -49,6 +49,12 @@ const LIST = [
     { id: 'range', name: 'Range', cat: 'Fuel', head: 'RANGE', tok: 'range', unit: (us) => (us ? 'MI' : 'KM') },
     // plug-in hybrids (330e, X5 45e ...): the high-voltage battery's charge, read from its battery unit (hud.js HV_SOC)
     { id: 'hvSoc', name: 'Hybrid battery (plug-in hybrids)', cat: 'Fuel', head: 'BATTERY', tok: 'hvSoc', unit: () => '%' },
+    // a plug-in hybrid's two motors (ev.js); power: true = cv / hp / kW, as the driver's language and Power setting say
+    { id: 'evKw', name: 'Electric power (hybrid)', cat: 'Engine', head: 'E-POWER', tok: 'ev:kw', unit: () => 'KW' },
+    { id: 'evMotor', name: 'Electric motor (hybrid)', cat: 'Engine', head: 'E-MOTOR', tok: 'ev:motorN', unit: KW, power: true },
+    { id: 'evEngine', name: 'Petrol engine (hybrid)', cat: 'Engine', head: 'ENGINE', tok: 'ev:engineN', unit: KW, power: true },
+    { id: 'evTotal', name: 'Total power (hybrid)', cat: 'Engine', head: 'TOTAL', tok: 'ev:total', unit: KW, power: true },
+    { id: 'evRange', name: 'Electric range (hybrid, estimate)', cat: 'Fuel', head: 'E-RANGE', tok: 'ev:rangeN', unit: (us) => (us ? 'MI' : 'KM') },
     { id: 'tyrePFL', name: 'Tyre pressure, front left', cat: 'Tyres', head: 'FL', tok: 'tyreP:FL', unit: P },
     { id: 'tyrePFR', name: 'Tyre pressure, front right', cat: 'Tyres', head: 'FR', tok: 'tyreP:FR', unit: P },
     { id: 'tyrePRL', name: 'Tyre pressure, rear left', cat: 'Tyres', head: 'RL', tok: 'tyreP:RL', unit: P },
@@ -61,7 +67,9 @@ const LIST = [
     { id: 'lastShift', name: 'Last shift', cat: 'Drive', head: 'LAST SHIFT', short: 'SHIFTED', tok: 'lastShift', unit: () => '' },
     { id: 'time', name: 'Clock', cat: 'Drive', head: 'TIME', tok: 'time', unit: null },
 ];
+// the icon of each reading (font t_icon; others: a dial)
+const ICONS = {oil: 'o', 'coolant': 't', 'intake': 'a', 'ambient': 't', 'boost': 'd', 'rpm': 'd', 'speed': 'd', 'fuel': 'f', 'range': 'f', 'hvSoc': 'b', 'evKw': 'z', 'evMotor': 'z', 'evEngine': 'c', 'evTotal': 'z', 'evRange': 'z', 'torque': 'c', 'power': 'z', 'gLat': 'g', 'gLong': 'g'};
 const BY_ID = {};
-LIST.forEach((s) => { BY_ID[s.id] = s; });
+LIST.forEach((s) => { s.icon = ICONS[s.id] || (/^tyre/.test(s.id) ? 'w' : 'd'); BY_ID[s.id] = s; });
 
 module.exports = { CATS, LIST, get: (id) => BY_ID[id] || null, imperial };

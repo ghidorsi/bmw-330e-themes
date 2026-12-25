@@ -18,6 +18,12 @@
  *   p_flow   battery - wheels - engine, the links lit while power runs through them
  *   p_curve  1980s columns under a curve
  *   p_spark  trend lines (the last 64 s) of up to 4 readout slots side by side: "cells": [{ x, w, slot }]
+ *   p_gauge  a factory-style round gauge: a dark glass plate with a rim and a shadow ("plate": false on the HUD), light trailing
+ *            behind a short needle, the readings on its "hub" (radius). "scales": up to 3 [from deg, to deg, major steps, minor steps
+ *            each, "ev" (a hybrid only)]; "zones": up to 3 thin bands [from deg, to deg, role, "ev" (a hybrid only)]; "zero" deg: where the light starts (left of it the light is the charging green);
+ *            "shift": true: a green band at the shift point and a red one from the redline (of a scale from start to start + sweep)
+ *   p_shade  darkens a map's edges so what is written there reads: "top" / "bottom" px of fade, "side" [x0, x1] fades to the
+ *            background to the right, "dark" [x, y, w, h] a soft dark patch, "glow" [x, y, r, reach] light round a gauge, brighter with the revs
  * "showWhen" ("!mapUp", "media") and "navHide" work as on texts. Plain Node 8 (the car's 8.16.2).
  */
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -377,6 +383,81 @@ void paint(vec2 p, inout vec4 o) { cell(p, u_x.x, 0.0, o); cell(p, u_x.y, 1.0, o
     },
 };
 
+P.p_gauge = {
+    fs: fs(`
+uniform vec4 u_geo; uniform vec4 u_a; uniform vec2 u_on; uniform vec4 u_s0; uniform vec4 u_s1; uniform vec4 u_s2;
+uniform vec4 u_z0; uniform vec4 u_z1; uniform vec4 u_z2; uniform vec3 u_c0; uniform vec3 u_c1; uniform vec3 u_c2;
+uniform vec3 u_lit; uniform vec3 u_nd; uniform vec3 u_tick; uniform vec3 u_bg;
+void ticks(float a, float r, vec4 s, inout vec4 o) {
+    if (s.z < 0.5 || a < s.x - 1.0 || a > s.y + 1.0) return;
+    float k = radians(1.0) * r, e = u_geo.z * 0.004, M = (s.y - s.x) / s.z, m = M / s.w, b = a - s.x, w = u_geo.z / 236.0;
+    float am = abs(b - floor(b / M + 0.5) * M) * k, an = abs(b - floor(b / m + 0.5) * m) * k, q = u_geo.z - r;
+    over(o, u_tick, max(cov(am - 2.2 * w) * cov(q - 42.0 * w), cov(an - 1.1 * w) * cov(q - 30.0 * w) * 0.75) * cov(16.0 * w - q));
+}
+void zone(float a, float r, vec4 z, vec3 c, inout vec4 o) {
+    if (z.w > 0.0) over(o, c, cov(max(z.x - a, a - z.y) * radians(1.0) * r) * cov(abs(u_geo.z - 12.0 - z.z * 0.5 + 4.0 - r) - z.z * 0.5) * z.w);
+}
+void paint(vec2 p, inout vec4 o) {
+    vec2 d = p - u_geo.xy;
+    float r = length(d), R = u_geo.z, a = degrees(atan(d.x, -d.y)), k = R / 236.0;
+    if (u_on.y > 0.5) {
+        float f = clamp(1.0 - (r - R) / (R * 0.26), 0.0, 1.0);
+        o = vec4(0.0, 0.0, 0.0, 0.85 * f * f);
+        over(o, u_bg, cov(r - R));
+        over(o, mix(vec3(0.88, 0.91, 0.94), vec3(0.17, 0.19, 0.21), smoothstep(-1.0, 0.35, d.y / R)) + 0.28 * smoothstep(0.55, 1.0, d.y / R), cov(abs(r - R + 1.4) - 1.3));
+    }
+    float in0 = u_geo.w + 4.0 * k, in1 = R - 20.0 * k, v = u_a.w, z = u_a.z;
+    if (u_on.x > 0.5) {
+        float t = clamp((a - z) / (abs(v - z) < 0.01 ? 1.0 : v - z), 0.0, 1.0), side = max(min(v, z) - a, a - max(v, z)) * radians(1.0) * r;
+        over(o, u_lit, cov(side) * cov(in0 - r) * cov(r - in1) * (0.05 + 0.62 * t * t));
+    }
+    zone(a, r, u_z0, u_c0, o); zone(a, r, u_z1, u_c1, o); zone(a, r, u_z2, u_c2, o);
+    ticks(a, r, u_s0, o); ticks(a, r, u_s1, o); ticks(a, r, u_s2, o);
+    if (u_on.x > 0.5) {
+        float n = radians(v), y = dot(d, vec2(sin(n), -cos(n))), x = abs(dot(d, vec2(cos(n), sin(n)))), far = max(in0 - y, y - R + 9.0 * k);
+        over(o, u_nd, 0.55 * exp(-max(x - 3.0, 0.0) / (6.0 * k)) * cov(far));
+        over(o, mix(u_nd, vec3(1.0), 0.25), cov(max(x - 3.2 * k, far)));
+    }
+    if (u_on.y > 0.5) {
+        over(o, u_bg + vec3(0.085, 0.10, 0.115) * clamp(1.0 - length(d + vec2(0.0, u_geo.w * 0.55)) / (u_geo.w * 1.3), 0.0, 1.0), cov(r - u_geo.w));
+        over(o, vec3(1.0), 0.17 * cov(abs(r - u_geo.w) - 0.8));
+    }
+}`),
+    create(w, h) {
+        const s = (w.scales || []).filter((q) => !(h.ev.none && q[4] === 'ev')), z = (w.zones || []).map((q) => [q[0], q[1], w.zoneW || 9, h.ev.none && q[3] ? 0 : 1, q[2]]), end = w.start + w.sweep;
+        if (w.shift) {
+            const at = (rpm) => w.start + w.sweep * clamp(rpm / h._barMax(), 0, 1), red = h.setting('redline'), sp = Math.min(red, h._shift().rpm);
+            z.push([at(sp - 400), at(sp), w.zoneW || 20, 1, 'go'], [at(red), end, w.zoneW || 20, 1, 'hot']);
+        }
+        const u = { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.hub], u_nd: rgb(col(h, w, 'needleColor', 'fg')), u_tick: rgb(col(h, w, 'tick', 'fg')), u_bg: rgb(h.pieceColor('plate')) };
+        for (let i = 0; i < 3; i++) {
+            const c = s[i] && s[i][2] === 'rpm' ? [s[i][0], s[i][1], Math.round(h._barMax() / 1000), s[i][3]] : s[i];
+            u['u_s' + i] = c ? c.slice(0, 4) : [0, 0, 0, 1];
+            u['u_z' + i] = z[i] ? z[i].slice(0, 4) : [0, 0, 0, 0]; u['u_c' + i] = rgb(h.pieceColor(z[i] ? z[i][4] : 'fg'));
+        }
+        return u;
+    },
+    values(w, h) {
+        const v = frac(h, w), on = v === null ? 0 : 1, zero = w.zero === undefined ? w.start : w.zero, a = on ? q(w.start + w.sweep * v, 4) : zero;
+        return { u_lit: rgb(a < zero ? h.pieceColor('charge') : col(h, w, 'color', 'accent')), u_a: [w.start, w.start + w.sweep, zero, a], u_on: [on, w.plate === false ? 0 : 1] };
+    },
+};
+
+P.p_shade = {
+    fs: fs(`
+uniform vec4 u_f; uniform vec4 u_g; uniform vec4 u_d; uniform vec3 u_c; uniform vec3 u_bg; uniform float u_p;
+void paint(vec2 p, inout vec4 o) {
+    float t = clamp(1.0 - p.y / max(u_f.x, 1.0), 0.0, 1.0), b = clamp(1.0 - (u_size.y - p.y) / max(u_f.y, 1.0), 0.0, 1.0);
+    float s = u_f.w > 0.0 ? smoothstep(u_f.z, u_f.w, p.x) : 0.0;
+    vec2 e = max(abs(p - u_d.xy) - u_d.zw, 0.0) / 60.0;
+    o = vec4(u_bg, 1.0 - (1.0 - 0.82 * t * t) * (1.0 - 0.8 * b * b) * (1.0 - s) * (1.0 - (u_d.z > 0.0 ? 0.72 : 0.0) * exp(-dot(e, e) * 3.0)));
+    if (u_g.w > 0.0) { float g = clamp(1.0 - (length(p - u_g.xy) - u_g.z) / u_g.w, 0.0, 1.0); over(o, u_c, g * g * u_p); }
+    over(o, vec3(1.0), 0.15 * cov(u_size.y - 1.5 - p.y));
+}`),
+    create(w, h) { const g = w.glow, s = w.side, d = w.dark; return { u_d: d ? [d[0] + d[2] / 2 - w.x, d[1] + d[3] / 2 - w.y, d[2] / 2, d[3] / 2] : [0, 0, 0, 0], u_f: [w.top || 0, w.bottom || 0, s ? s[0] - w.x : 0, s ? s[1] - w.x : 0], u_g: g ? [g[0] - w.x, g[1] - w.y, g[2], g[3]] : [0, 0, 0, 0], u_c: rgb(col(h, w, 'color', 'accent')), u_bg: rgb(h.pieceColor('bg')) }; },
+    values(w, h) { const r = h._raw('rpm'); return { u_p: [w.glow ? q(0.14 + 0.34 * clamp((isNum(r) ? r : 0) / h._barMax(), 0, 1), 40) : 0] }; },
+};
+
 /** Sends the uniforms of `u` that changed since the last time. */
 function send(x, u) {
     if (!x.sent) x.sent = {};
@@ -388,7 +469,7 @@ function update(x, h, now) {
     send(x, Object.assign({ u_vis: [vis] }, vis ? P[x.w.type].values(x.w, h, now, x) : null));
 }
 const TYPES = { p_bars: ['bars'], p_dial: ['center', 'r', 'start', 'sweep', 'signal', 'max'], p_vinyl: ['center', 'r', 'label'], p_glow: ['center', 'r', 'reach'], p_blade: ['side', 'bulge', 'thick', 'signal', 'max'],
-    p_road: ['apex', 'base', 'signal', 'max'], p_tape: ['signal', 'step', 'px', 'max', 'font'], p_car: [], p_flow: [], p_curve: ['signal', 'max'], p_spark: ['cells'] };
+    p_road: ['apex', 'base', 'signal', 'max'], p_tape: ['signal', 'step', 'px', 'max', 'font'], p_car: [], p_flow: [], p_curve: ['signal', 'max'], p_gauge: ['center', 'r', 'hub', 'start', 'sweep', 'signal', 'max'], p_shade: [], p_spark: ['cells'] };
 const SHADERS = {};
 Object.keys(P).forEach((k) => { SHADERS[k] = P[k].fs; });
 module.exports = { TYPES, SHADERS, create, update, SPARK_N };

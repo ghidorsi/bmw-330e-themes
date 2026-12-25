@@ -40,5 +40,6 @@ module.exports = {
     tape: theme('Fita', { bg: '#120e08', fg: '#f3e6cb', dim: '#c0ae8c', line: '#6a5b41', track: '#3a3122', tile: '#241c10', E: '#8fd6ae', H: '#f0b93e', S: '#ff3f2c' }, (c) => ({ tape: c('#efe0c2'), tapeE: c('#cfe6d3'), tapeS: c('#f2ab97'), ink: c('#1e160c'), mark: c('#e2341d') })),
     eclipse: theme('Eclipse', { bg: '#000000', fg: '#f5f8ff', dim: '#a5afc0', line: '#434d5e', track: '#28303c', tile: '#141a24', E: '#33e3c0', H: '#7f97ff', S: '#ff5a30', ev: '#33e3c0', gas: '#ffb04a' }),
     mycar: theme('Meu carro', { bg: '#0a0b0c', fg: '#f7f7f2', dim: '#aeb2b3', line: '#4a5052', track: '#2b2f31', tile: '#1d2122', E: '#45e0a8', H: '#4fa6ff', S: '#ff5236', gas: '#ffae45' }),
+    bigmap: theme('Mapa grande', { bg: '#040608', fg: '#f6f9fb', dim: '#a7b3bd', line: '#46515b', track: '#2a3138', tile: '#151b21', E: '#35d6b4', H: '#2f9bff', S: '#ff3b26', ev: '#2f9bff', gas: '#ff9a3c' }, (c) => ({ go: c('#1fae5c'), plate: c('#050709'), chargeZ: c('#24856a'), evZ: c('#2368a3'), powZ: c('#666e76') })),
     calm: theme('Calma', { bg: '#0b0907', fg: '#fdfaf3', dim: '#b1aa9f', line: '#4d4840', track: '#2f2b26', tile: '#1f1b16', E: '#8fdccb', H: '#e6c17a', S: '#ff4f3d' }),
 };

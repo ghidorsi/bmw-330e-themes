@@ -1042,8 +1042,10 @@ class HudApp {
         r.src_w = Math.min(MAP_SLOT[2], Math.round(r.w / k));
         r.src_h = Math.min(MAP_SLOT[3], Math.round(r.h / k));
         const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.round(v)));
-        r.src_x = clamp(r.x + r.w / 2 - MAP_SLOT[0] - r.src_w / 2, MAP_SLOT[2] - r.src_w);
-        r.src_y = clamp(r.y + r.h / 2 - MAP_SLOT[1] - r.src_h / 2, MAP_SLOT[3] - r.src_h);
+        // "mapFocus": x px on the panel where the map's own middle (our car) goes, for a window partly under a gauge, and the
+        // middle of its height
+        r.src_x = clamp(isNum(w.mapFocus) ? MAP_SLOT[2] / 2 - (w.mapFocus - r.x) / k : r.x + r.w / 2 - MAP_SLOT[0] - r.src_w / 2, MAP_SLOT[2] - r.src_w);
+        r.src_y = clamp(isNum(w.mapFocus) ? (MAP_SLOT[3] - r.src_h) / 2 : r.y + r.h / 2 - MAP_SLOT[1] - r.src_h / 2, MAP_SLOT[3] - r.src_h);
         return r;
     }
 
@@ -1720,7 +1722,7 @@ class HudApp {
             return this.car.data().demo ? 31 : null;
         }
         if (name === 'rpm' && isNum(this.rpmF)) return this.rpmF;
-        if (/^(ev[SKA]|iceKw|totKw)/.test(name)) return this.ev.raw(name);
+        if (/^(ev[SKA]|iceKw|totKw|powAngle)/.test(name)) return this.ev.raw(name);
         if (name === 'hvSoc') return isNum(this.hvSoc) && Date.now() - this.hvSocAt < HV_STALE_MS ? this.hvSoc : this.car.data().demo ? 64 : null;
         if (name === 'fuel' || name === 'range' || name === 'ambient') {
             // the kit's demo drive has none of these: made-up but steady values while it runs

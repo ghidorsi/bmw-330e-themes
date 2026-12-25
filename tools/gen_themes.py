@@ -45,12 +45,12 @@ class Theme:
         return self.add('t', type='text', z=z, x=round(x0), y=round(base - F['baseline']), w=round(w), h=F['cellHeight'], text=s, font=f, color=color, align=align, **k)
 
     # ---- faces
-    def face(self, kind, hole=None, r=16):
+    def face(self, kind, hole=None, r=16, nomap=None, **more):
         self.flush()
         self.kind = kind
-        k = dict(hole=list(hole), holeInset=0, holeRadius=r, holeWhen='mapUp') if hole else {}
+        k = dict(hole=list(hole), holeInset=0, holeRadius=r, holeWhen='mapUp', **more) if hole else {}
         self.add('bg', type='fill', **{'class': 'content'}, z=0, x=0, y=0, w=1920, h=660, color='bg', conn=0, **k)
-        if hole and hole[2] > 300: self.nomap(*hole)
+        if hole and hole[2] > 300: self.nomap(*(nomap or hole))
     def nomap(self, x, y, w, h):
         """What the map's window shows while there is no map: where the power goes."""
         k = min(1.3, w / 560, (h - 70) / 130)
@@ -106,6 +106,9 @@ class Theme:
     def lights(self, cx, y, w=436, h=20, count=8): self.fx('lights', 'lights', cx - w / 2, y, w, h, count=count, round=False)
     def dial(self, cx, cy, r, start, sweep, signal, hi, lo=0, pad=6, id='dial', **k):
         return self.fx(id, 'p_dial', cx - r - pad, cy - r - pad, 2 * (r + pad), 2 * (r + pad), center=[cx, cy], r=r, start=start, sweep=sweep, signal=signal, min=lo, max=hi, **k)
+    def gauge(self, cx, cy, r, hub, signal, hi, lo=0, start=-120, sweep=240, **k):
+        R = r * 1.27
+        return self.fx('gauge', 'p_gauge', cx - R, cy - R, 2 * R, 2 * R, center=[cx, cy], r=r, hub=hub, start=start, sweep=sweep, signal=signal, min=lo, max=hi, **k)
     def around(self, cx, cy, r, start, sweep, labels, f=None, color='dim', last=None):
         F = font(f or self.lab)
         for i, s in enumerate(labels):
@@ -125,6 +128,12 @@ class Theme:
             self.dial(470, 380, 240, -120, 240, 'evSoc', 100, face='tile', rim=c, major=10, minor=2, needle=130, needleColor=c)
             self.around(470, 380, 174, -120, 240, [str(i * 10) for i in range(11)])
             title, at, mid = (1265, 200), two, (470, 420)
+        elif n == 'bigmap':
+            self.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, glow=[470, 352, 230, 300], color=c)
+            self.gauge(470, 352, 232, 142, 'evSoc', 100, scales=[[-120, 120, 10, 2]], color=c)
+            self.around(470, 352, 166, -120, 240, [str(i * 10) for i in range(11)])
+            title, at, mid = (1265, 200), two, None
+            self.text(470, 390, 260, '{{ev:soc}}', 'k_big')
         elif n == 'calm':
             self.dial(470, 380, 220, 0, 360, 'evSoc', 100, band=8, color=c); title, at, mid = (1265, 200), two, (470, 420)
         elif n == 'vinyl':
@@ -671,6 +680,40 @@ def s_mycar(t):
     t.bar(660, 1130, 140, t.ac, 40, (56, 8), 54, signal='rpm', max='rpm', limit='redline')
     t.num(830, 380, '{{speed}}', '{{u:speedLc}}'); t.text(1262, 400, 440, '{{gear}}', 'h_max', **HOT); t.num(1650, 380, '{{ev:total}}', '{{ev:unit}} {{L:total}}', f='h_mid', w=340, uc=t.ac)
     t.rowsat(660, 500, 340, 0, 'motor'); t.rowsat(1055, 500, 340, 0, 'engine'); t.rowsat(1450, 500, 340, 0, 'oil'); t.song(660, 556, 540, 92)
+# ---- the large map: it fills the panel, with the gauges over it (the RS5 and hybrid clusters of 2020)
+def edge(t, y=628):
+    """Battery and petrol under the map, the song between them."""
+    for x, l, v, s, hi, c in ((90, '{{L:battery}}', '{{ev:socRange}}', 'evSoc', 100, 'acE'), (1490, '{{L:petrol}}', '{{ev:fuelRange}}', 'fuel', 1, 'fg')):
+        t.text(x, y, 150, l, color='dim', align='left'); t.text(x + 340, y, 230, v, 'e_val', align='right')
+        t.bar(x, 340, y + 20, c, 9, (28.6, 5), 14, signal=s, max=hi)
+def speedo(t, cx, cy, r, hub):
+    t.gauge(cx, cy, r, hub, 'speed', 'speed', scales=[[-120, 120, 8, 3]], color='dim')
+    t.around(cx, cy, r - 69, -120, 240, ['{{dial:%d}}' % i for i in range(9)], color='fg')
+    t.text(cx, cy + 32, 240, '{{speed}}', 'e_num'); t.text(cx, cy + 74, 150, '{{u:speedLc}}', color='dim')
+@theme('bigmap', 'Mapa grande', 'bigmap', 'e')
+def bigmap(t, k):
+    t.face(k, (0, 0, 1920, 590), 0, nomap=(560, 100, 800, 400), mapFocus=960)
+    t.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, top=150, bottom=130, dark=[720, 20, 500, 84])
+    cx, cy, r = 322, 346, 226
+    # recharging, the electric motor alone, both motors: 40, 80 and 120 degrees (ev.js angle)
+    t.gauge(cx, cy, r, 130, 'powAngle', 120, -120, zero=-80, scales=[[-120, -80, 1, 4, 'ev'], [-80, 0, 2, 4], [0, 120, 3, 3]], color=t.ac,
+            zones=[[-120, -82, 'chargeZ', 1], [-78, -2, 'evZ', 1], [2, 120, 'powZ', 0]])
+    for a, s, c in ((-120, '{{ev:mark0}}', 'charge'), (-80, '0', 'fg'), (-40, '{{ev:mark1}}', 'fg'), (0, '{{ev:mark2}}', 'fg'), (40, '{{ev:mark3}}', 'fg'), (80, '{{ev:mark4}}', 'fg'), (120, '{{ev:mark5}}', 'fg')):
+        q = math.radians(a); t.text(cx + (r - 69) * math.sin(q), cy - (r - 69) * math.cos(q) + 10, 70, s, color=c)
+    t.text(cx - 72, cy + 168, 130, '{{ev:chargeZone}}', color='charge'); t.text(cx + 72, cy + 168, 130, '{{L:power}}', color='dim')
+    t.text(cx, cy - 58, 230, '{{ev:mode}}', color='dim')
+    if E(k): t.text(cx, cy + 38, 240, '{{ev:rangeN}}', 'e_num'); t.text(cx, cy + 82, 220, '{{ev:totalU}}', 'e_val', t.ac)
+    else: t.text(cx, cy + 38, 240, '{{gear}}', 'e_num'); t.text(cx, cy + 82, 220, '{{ev:totalU}}', 'e_val', t.ac)
+    speedo(t, 1598, cy, r, 130); edge(t); t.song(710, 14, 520, 92)
+def s_bigmap(t):
+    t.face('sport', (0, 0, 900, 590), 0, nomap=(70, 90, 560, 420), mapFocus=350)
+    t.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, top=150, bottom=130, dark=[80, 20, 500, 84], side=[520, 860], glow=[960, 362, 250, 330], color=t.ac)
+    cx, cy, r = 960, 362, 262
+    t.gauge(cx, cy, r, 158, 'rpm', 'rpm', scales=[[-120, 120, 'rpm', 4]], color=t.ac, needleColor=t.ac, shift=True)
+    t.around(cx, cy, r - 78, -120, 240, list('01234567'), 'e_val', 'fg', 'hot')
+    t.text(cx, cy - 66, 200, '{{gear}}', 'e_sub', t.ac); t.text(cx, cy + 50, 300, '{{speed}}', 'e_mid'); t.text(cx, cy + 90, 150, '{{u:speedLc}}', color='dim'); t.text(cx, cy + 128, 200, '{{ev:mode}}', color=t.ac)
+    t.text(1360, 196, 300, '{{L:combined}}', color='dim', align='left'); t.text(1742, 196, 170, '{{ev:total}}', 'e_sub', align='right'); t.text(1790, 196, 46, '{{ev:unit}}', color='dim', align='right')
+    t.rowsat(1360, 284, 430, 88, 'motor', 'engine', 'boost'); t.song(70, 14, 520, 92); edge(t)
 SPORT = {n[2:]: f for n, f in list(globals().items()) if n.startswith('s_') and n != 's_top'}
 
 # ---------------------------------------------------------------- Electric: battery and range first, where it looked like Hybrid

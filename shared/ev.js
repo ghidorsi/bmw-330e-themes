@@ -5,7 +5,8 @@
  *   kind()      what the layout is drawn for: 'electric', 'hybrid', 'sport' (the drive mode) or 'charge' (plugged in).
  *               Layout widgets use it as "toggle": "drv=electric".
  *   raw(name)   evKw (kW, + the battery drives, - it is charged), iceKw, totKw, evSoc (%), evKwPct / iceKwPct (0..100 of
- *               each motor's peak), evAngle (the eDrive theme's gauge: degrees clockwise from 12 o'clock)
+ *               each motor's peak), evAngle (the eDrive theme's gauge: degrees clockwise from 12 o'clock),
+ *               powAngle (the same, even all the way on a car without an electric side)
  *   token(tok)  the texts, below
  *
  * Battery power is read-only UDS 22 from the battery unit (SME, 0x07): pack voltage x current, as Redline and eDrive read
@@ -65,6 +66,7 @@ class Ev {
         if (k === 'none') { const p = (this.hud.config.engine || {}).powerKw || 285; return Object.assign({}, DEF, { engineKw: p, totalKw: p }); }
         return CARS[k] || DEF;
     }
+    get _even() { const c = this.c; return this.none ? Object.assign({}, c, { motorKw: c.totalKw * 0.4 }) : c; }
     /** A car without an electric side: the engine's power is the total, and the battery unit is never asked. */
     get none() { return this.hud.setting('carKind') === 'none'; }
 
@@ -142,7 +144,8 @@ class Ev {
         if (name === 'iceKwPct') { const v = ice(); return isNum(v) ? v / this.c.engineKw * 100 : null; }
         if (name === 'totKwPct') { const v = this.raw('totKw'); return isNum(v) ? v / this.c.totalKw * 100 : null; }
         if (name === 'totKw') { const v = ice(); if (this.none) return v; return isNum(v) && isNum(ev) ? v + Math.max(0, ev) : null; }   // half of it is no total
-        if (name === 'evAngle') { const t = this.raw('totKw'); return isNum(t) ? angle(ev || 0, t, this.c) : null; }
+        if (name === 'powAngle' && this.none) { const t = this.raw('totKw'); return isNum(t) ? angle(0, t, this._even) : null; }   // one engine: an even scale
+        if (name === 'evAngle' || name === 'powAngle') { const t = this.raw('totKw'); return isNum(t) ? angle(ev || 0, t, this.c) : null; }
         return null;
     }
 
@@ -180,6 +183,13 @@ class Ev {
                 if (h.drivePhev) return h._token('L:' + h.drivePhev);
                 return h.driveVariant === 'adaptive' ? 'Adaptive' : this.none ? 'Comfort' : h._token('L:hybrid');
             }
+            // the marks of the power scale: half and all of the electric motor, then thirds up to both motors together
+            case 'mark0': case 'mark1': case 'mark2': case 'mark3': case 'mark4': case 'mark5': {
+                const i = Number(what.slice(4)), m = this._even.motorKw, kw = !i ? -40 : i < 3 ? m * i / 2 : m + (this.c.totalKw - m) * (i - 2) / 3;
+                if (!i && this.none) return '';
+                return String(5 * Math.round(Number(this._pw(kw)) / 5));
+            }
+            case 'chargeZone': return this.none ? '' : h._token('L:charge');
             case 'kw': { const v = this.kwF; return isNum(v) ? String(Math.round(v) || 0) : '--'; }
             case 'motor': return this._pw(isNum(this.kwF) ? Math.max(0, this.kwF) : null) + ' ' + this._unit();
             case 'engine': return this._pw(this.raw('iceKw')) + ' ' + this._unit();

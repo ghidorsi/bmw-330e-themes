@@ -59,6 +59,9 @@ class Hud:
         k = {'seg': list(seg)} if seg else {}
         self.fx('bars', 'p_bars', x - 4, y - bar / 2 - 6, w + 8, bar + 12, bar=bar, bars=[dict(x=x, w=w, **s)], **k)
     def dial(self, cy, r, start=-120, sweep=240, id='dial', sig=None, **k): self.fx(id, 'p_dial', CX - r - 4, cy - r - 4, 2 * r + 8, 2 * r + 8, center=[CX, cy], r=r, start=start, sweep=sweep, **(sig or self.sig), **k)
+    def gauge(self, cy, r, hub, signal, hi, lo=-120, id='gauge', **k):
+        R = r + 3
+        self.fx(id, 'p_gauge', CX - R, cy - R, 2 * R, 2 * R, plate=False, center=[CX, cy], r=r, hub=hub, start=-120, sweep=240, signal=signal, min=lo, max=hi, color=self.ac, **k)
     def save(self, draw):
         for self.kind in AC:
             self.rows()
@@ -108,10 +111,17 @@ def s_tape(t):
 def s_eclipse(t):
     t.fx('glow', 'p_glow', CX - 122, 100, 244, 214, center=[CX, 207], r=95, reach=27, color=t.ac); t.dial(207, 94, -150, 300, band=8); big(t, 247, w=172)
 def s_mycar(t): t.fx('car', 'p_car', 390, 106, 92, 180, scale=.71, color=t.ac, body='line'); big(t, 222, x=580, w=190); t.seg(268, 20, (24, 5), 494, 166)
+def s_bigmap(t):
+    t.gauge(214, 110, 66, 'rpm', 'rpm', 0, scales=[[-120, 120, 'rpm', 2]], needleColor=t.ac, shift=True, zoneW=11); t.text(CX, 244, 150, '{{gear}}', 'e_mid', hotWhen='now')
 SPORT = {n[2:]: f for n, f in list(globals().items()) if n.startswith('s_')}
 
 @hud('tiles', 'Blocos', 'k')
 def tiles(t, k): t.seg(134, 22, (27, 6)); t.num(256)
+@hud('bigmap', 'Mapa grande', 'e')
+def bigmap(t, k):
+    if k == 'charge': t.gauge(210, 104, 62, 'evSoc', 100, 0, scales=[[-120, 120, 5, 2]])
+    else: t.gauge(210, 104, 62, 'powAngle', 120, zero=-80, scales=[[-120, -80, 1, 2, 'ev'], [-80, 0, 2, 2], [0, 120, 3, 2]], zoneW=5, zones=[[-120, -83, 'charge', 1], [-77, -3, 'ev', 1], [3, 120, 'dim', 0]])
+    t.num(238, w=124)
 @hud('twin', 'Dois mostradores', 'e')
 def twin(t, k): t.dial(204, 98, major=7 if rev(k) else 6 if k == 'electric' else 5, minor=2, needle=6, needleColor=t.ac, tick=t.ac); t.num(298, unit=False)
 @hud('shift', 'Luzes de troca', 'k')

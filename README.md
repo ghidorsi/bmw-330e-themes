@@ -17,8 +17,8 @@ The project started with a 2022 330e. The electric readings may differ from one 
 
 ## What is in it
 
-- **21 cluster themes for a plug-in hybrid**, each with its own Electric, Hybrid, Sport and Charging screens. They change with the car's drive mode, and when you plug in.
-- **18 matching HUD layouts.** The four tile themes share one.
+- **22 cluster themes for a plug-in hybrid**, each with its own Electric, Hybrid, Sport and Charging screens. They change with the car's drive mode, and when you plug in.
+- **19 matching HUD layouts.** The four tile themes share one.
 - **Both motors:** electric and petrol power, total power, battery charge, electric range and recovered energy.
 - **The song's title and artist** on nearly every theme and on every HUD layout.
 - **Tiles you can change:** in the tile themes, you pick what each tile shows, separately for each mode.
@@ -33,10 +33,19 @@ This is the default. One arc covers both motors: charging, electric power up to 
 
 <p align="center"><img src="docs/images/phev-theme.png" width="900" alt="The eDrive theme in Electric, Hybrid, Sport and Charging"></p>
 
+## Large map
+
+The Waze map fills the panel, with the power and speed gauges over it. In Sport the rev counter moves to the middle, with a green band at the shift point. Without a map, the space shows where the power is going.
+
+<p align="center"><img src="docs/images/phev-bigmap.png" width="900" alt="The Large map theme in Electric, Hybrid, Sport and Charging"></p>
+
+The map in these pictures is a stand-in. Waze's own picture is smaller than the panel, so it is enlarged up to 1.8 times. How sharp it looks has not been checked on a car.
+
 ## All the other themes
 
 | In the menu | In English | What it looks like |
 | --- | --- | --- |
+| Mapa grande | Large map | The Waze map over the whole panel, with two round gauges on it |
 | Blocos | Tiles | Tiles with trend lines, and a large gear tile in Sport |
 | Blocos com mapa | Tiles with map | The same style around the Waze map |
 | Blocos completo | Full tiles | A full wall of tiles, with a G-meter in Sport |
@@ -61,7 +70,7 @@ This is the default. One arc covers both motors: charging, electric power up to 
 The road and the car are drawings. Nothing around the car is measured, so no driving assistance is needed.
 
 <details>
-<summary><b>See all 20 in every mode</b></summary>
+<summary><b>See the other 20 in every mode</b></summary>
 <br>
 <p align="center"><img src="docs/images/phev-all-themes.png" width="900" alt="Twenty themes in Electric, Hybrid, Sport and Charging"></p>
 </details>

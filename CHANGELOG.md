@@ -2,6 +2,10 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 25 2026
+
+- **New theme, Mapa grande (Large map), for the cluster and the HUD:** the Waze map fills the panel under two round gauges with a trail of light. The power gauge has bands for charging, the electric motor and both motors. Sport puts the rev counter in the middle, with a green band at the shift point and a red one from the redline. The other themes are unchanged. Not run in a car yet.
+
 ## Dec 24 2026
 
 - **PHEV Cluster 0.1.0, PHEV HUD 0.1.0:** the first version as apps of their own, forked from bimmer-lab's Cluster Themes 0.19.11 and HUD Widgets 0.15.10. They have new app ids (`phev_cluster`, `phev_hud`) and icons, so they install next to the originals. Not yet tested on a car.

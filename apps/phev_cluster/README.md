@@ -22,8 +22,9 @@ For a plug-in hybrid, in Portuguese (English and Spanish in Settings). Made by `
 
 ### The other plug-in hybrid themes
 
-Twenty more, each with its own Electric, Hybrid, Sport and charging faces (Sport is drawn round the gear, in a colour of its own), the song's title and artist, and Portuguese, English or Spanish. Made by `tools/gen_themes.py` from the pieces in `shared/pieces.js`; colours in `shared/phev_themes.js`.
+Twenty-one more, each with its own Electric, Hybrid, Sport and charging faces (Sport is drawn round the gear, in a colour of its own), the song's title and artist, and Portuguese, English or Spanish. Made by `tools/gen_themes.py` from the pieces in `shared/pieces.js`; colours in `shared/phev_themes.js`.
 
+- **Mapa grande:** the Waze map over the whole panel (enlarged up to 1.8 times), the power and speed gauges on it; Sport has the rev counter in the middle.
 - **Tiles:** Blocos (six, with trend lines), Blocos com mapa, Blocos completo (twelve), Blocos com música. Every tile's reading can be changed in Settings, Readouts, for each kind of driving.
 - **Gauges and numbers:** Dois mostradores, Luzes de troca, Horizonte, Viagem, Pista, Fluxo, Música, Noite, Calma.
 - **Drawn their own way:** Anos 80, Lâminas, Vinil, Estrada, Fita, Eclipse, Meu carro.

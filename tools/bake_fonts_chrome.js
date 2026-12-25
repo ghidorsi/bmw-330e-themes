@@ -18,6 +18,7 @@ const FONTS = { phev_cluster: [
     ['e_hero', SEMI, 190, DIG + '-PRNDSM'],
     ['e_mid', SEMI, 150, DIG + '-PRNDSM%'],
     ['e_big', SEMI, 60, DIG + '-+., %:hkKwWmi'],
+    ['e_num', SEMI, 108, GEAR], ['e_sub', SEMI, 62, GEAR],                    // the large map's gauges
     ['e_val', SEMI, 42, DIG + '-+., %:\u00b0' + 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
     ['e_title', SEMI, 36, LATIN],
     ['e_lab', MED, 28, LATIN],

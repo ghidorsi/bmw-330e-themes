@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes apps/phev_hud/hud/layouts/e330.json, the HUD that goes with the eDrive cluster theme (python3 tools/gen_e330_hud.py).
+"""Writes apps/phev_cluster/windshield/layouts/e330.json, the HUD that goes with the eDrive cluster theme (python3 tools/gen_e330_hud.py).
 
 Four faces by "toggle": "drv=..." (shared/ev.js). Inside the visible window x 120-680, y 100-380 and clear of BMW's own
 speed and signs (x 120-350, y 235-380): two rows top left, the small arc round (515, 236), the song under it.
 """
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_hud', 'hud')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'phev_cluster', 'windshield')
 F = {n: json.load(open(os.path.join(ROOT, 'fonts', n + '.json'))) for n in ('e_mid', 'e_val', 'e_title', 'e_lab')}
 W, KIND = [], None
 

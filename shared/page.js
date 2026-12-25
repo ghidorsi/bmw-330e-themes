@@ -8,12 +8,12 @@
  * up to 60 fps and every tap or controller press lands on a target (cv.target); without the renderer the
  * same drawing goes to the HMI as a picture. The kit's own Settings sheet (bar button) stays as the fallback.
  *
- *   new Page(ctx, hud, {
- *       title, what: 'cluster' | 'HUD',
+ *   new Page(ctx, [[ctx of the side, HudApp, {
+ *       what: 'cluster' | 'HUD',
  *       look: { name: 'Themes', tags: { gt3: 'race dash', ... } },
  *       tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'gmeter', 'settings'],
  *       settings: ['units', 'clock', ...],          // the Settings tab's rows, in order
- *   }).start();
+ *   }], ...]).start();
  *
  * Theme pictures: previews.js (shot on the bench by tools/previews.py; the centre screen can't draw our
  * cluster-render themes live). Plain Node 8 (the car's 8.16.2).
@@ -34,6 +34,7 @@ const C = {
 };
 const RAIL = { x: 16, y: 54, w: 252, h: 66, gap: 8 };
 const RAIL7 = { x: 16, y: 54, w: 252, h: 58, gap: 6 };     // seven tabs or more: a little shorter, so they fit
+const RAIL8 = { x: 16, y: 104, w: 252, h: 52, gap: 5 };     // under the cluster / HUD switch
 const CX = 300, CR = 1584, CW = CR - CX;
 // the drive modes that can have a theme of their own: key, name, what "Same" goes by (hud.js modeKeys), and true: a
 // plug-in hybrid's only, false: another car's only (a hybrid has no Comfort); last, a hybrid's own name for it
@@ -56,7 +57,10 @@ const TAB = {
 Object.assign(themes.THEMES.m_tricolour, { sel: C.blue, selText: '#ffffff', accent2: C.blueHi, bg: C.bg });
 
 class Page {
-    constructor(ctx, hud, cfg) {
+    /** sides: [[ctx (its settings), HudApp, cfg]]: the cluster and the HUD, one shown at a time (the switch above the tabs). */
+    constructor(app, sides) {
+        this.app = app; this.sides = sides;
+        const [ctx, hud, cfg] = sides[0];
         this.ctx = ctx; this.hud = hud; this.cfg = cfg;
         this.tab = cfg.tabs[0];
         this.picker = null;              // { key, title } while a list of choices is open over the page
@@ -71,12 +75,21 @@ class Page {
     }
 
     start() {
-        const ctx = this.ctx;
+        const ctx = this.app;
         this.loop = ctx.loop('MAIN', 10, () => this.render());
         ctx.settings.onChange(() => this.kick());
         ctx.onLayout(() => this.kick());
-        this.hud.onStatus(() => this.kick());
+        this.sides.forEach((s) => s[1].onStatus(() => this.kick()));
         this.render();
+    }
+    /** Show the other display's page, on the same tab when it has it. */
+    useSide(i) {
+        const s = this.sides[i];
+        if (!s || s[1] === this.hud) return;
+        this.ctx = s[0]; this.hud = s[1]; this.cfg = s[2];
+        if (this.cfg.tabs.indexOf(this.tab) < 0) this.tab = this.cfg.tabs[0];
+        this.picker = this.page = this.edit = this.slotLayout = this.slot = this.confirm = null;
+        this.kick();
     }
     kick() { if (this.loop && this.loop.kick) this.loop.kick(); }
 
@@ -139,7 +152,7 @@ class Page {
         this.confirm = {
             title: scr.otherName + ' is on',
             lines: cluster
-                ? ['A cluster theme and the HUD can\'t show at the same time.', 'Turn PHEV HUD off so ' + this.layoutName(v) + ' shows?']
+                ? ['A cluster theme and the HUD can\'t show at the same time.', 'Turn the HUD off so ' + this.layoutName(v) + ' shows?']
                 : ['The HUD and a cluster theme can\'t show at the same time.', 'Turn the cluster theme off so ' + this.layoutName(v) + ' shows?'],
             yes: cluster ? 'Turn HUD off' : 'Turn theme off',
             run: () => { scr.claim(); this.set(key, v); },
@@ -208,7 +221,16 @@ class Page {
 
     rail(cv, bottom) {
         cv.fillRect(RAIL.x + RAIL.w + 15, 50, 1, bottom - 56, C.line);
-        const R = this.cfg.tabs.length > 6 ? RAIL7 : RAIL, dy = (66 - R.h) / 2;
+        const two = this.sides.length > 1, R = two ? RAIL8 : this.cfg.tabs.length > 6 ? RAIL7 : RAIL, dy = (66 - R.h) / 2;
+        if (two) {
+            cv.roundRect(R.x, 54, R.w, 42, 21, '#ffffff10');
+            this.sides.forEach((s, i) => {
+                const w = (R.w - 8) / 2, x = R.x + 4 + i * w, sel = s[1] === this.hud;
+                if (sel) cv.roundRect(x, 58, w, 34, 17, C.blue);
+                cv.text(s[2].what === 'cluster' ? 'Cluster' : 'HUD', x + w / 2, 82, 19, sel ? '#ffffff' : C.off, { align: 'center', font: 'bold', literal: true });
+                cv.target(x, 54, w, 42, () => this.useSide(i), 'side:' + s[2].what, 20);
+            });
+        }
         this.cfg.tabs.forEach((id, i) => {
             const x = R.x, y = R.y + i * (R.h + R.gap), w = R.w, h = R.h, sel = id === this.tab;
             if (sel) {
@@ -245,6 +267,8 @@ class Page {
      * it that theme; a tap on the picked mode opens the list, which also has "Same as ...".
      */
     lookTab(cv, bottom) {
+        // the HUD: with the cluster's theme, its own layouts, or off
+        const hudBy = this.item('hudShows') ? this.get('hudShows') : 'own';
         const by = this.get('byMode') === true, key = this.lookKey(), hero = this.cfg.what === 'cluster';
         const shown = by ? this.themeOf(key) : this.yieldNote() ? 'off' : this.get('hudLayout');
         const noun = hero ? 'theme' : 'layout', ratio = hero ? 0.375 : 0.624;
@@ -254,8 +278,11 @@ class Page {
         const rx = px + pw + 28, rw = CR - rx;
         cv.text(this.layoutName(shown), rx, py + 26, 30, '#ffffff', { font: 'bold', literal: true });
         cv.text(this.yieldNote() || this.tag(shown), rx, py + 49, 16, this.yieldNote() ? '#e0a340' : C.dim, { literal: true });
-        const y = this.toggleRow(cv, rx, py + 60, rw, 'Change with the drive mode', 'byMode', 40);
-        if (by) {
+        if (!hero) this.pickRow(cv, rx + rw * 0.42, py, rw * 0.58, 'HUD', 'hudShows', null, 46);
+        const y = hudBy === 'own' ? this.toggleRow(cv, rx, py + 60, rw, 'Change with the drive mode', 'byMode', 40) : py + 60;
+        if (hudBy !== 'own') note(cv, rx, py + 92, hudBy === 'off' ? ["BMW's own HUD shows. Pick a layout below to turn ours on."]
+            : ['The HUD goes with the cluster: change the theme there and the HUD changes too,', 'in every drive mode. Pick a layout below to give the HUD its own.']);
+        else if (by) {
             const now = this.nowKey(), cw = (rw - 36) / 4;
             this.modes().forEach((m, i) => this.modeCell(cv, rx + (i % 4) * (cw + 12), y + Math.floor(i / 4) * 52, cw, m, m[0] === key, m[0] === now));
         } else this.pickRow(cv, rx, y, rw, hero ? 'Theme' : 'Layout', 'hudLayout', (v) => this.layoutName(v), 46);
@@ -314,7 +341,7 @@ class Page {
     /** A theme's picture (black when there is none: BMW's own, or a build without previews). */
     picture(cv, name, size, x, y, w, h) {
         cv.roundRect(x, y, w, h, 10, '#000000');
-        const p = name !== 'off' && previews.get(name, size);
+        const p = name !== 'off' && previews.get((this.cfg.what === 'cluster' ? '' : 'w:') + name, size);
         if (p) cv.image(p.id, x, y, w, h);
         else cv.text(name === 'off' ? "BMW's own " + this.cfg.what : this.layoutName(name), x + w / 2, y + h / 2 + 7, 18, C.dim, { align: 'center', literal: true });
         cv.strokeRoundRect(x, y, w, h, 10, 1, '#ffffff10');
@@ -450,8 +477,8 @@ class Page {
         note(cv, CX, y + 26, [
             'On: GT3, Sport, M, M view and Vector open a window in the middle and Waze\'s map shows in it,',
             'above BMW\'s own map view, so nothing shows twice. When the map goes away the theme fills back in.',
-            'Needs robertnisipeanu\'s Maps on cluster (its waze-on-cluster part 0.14.5 or newer)',
-            'with cluster-render 0.8.2 or newer.',
+            'Needs robertnisipeanu\'s Maps on cluster (its waze-on-cluster part 0.14.5 or newer, 0.18 or newer for a sharp',
+            'map in the large windows: connect the phone again after installing) with cluster-render 0.8.2 or newer.',
             'Turning this off gives Waze its usual place back.',
         ]);
     }

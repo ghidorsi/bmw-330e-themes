@@ -193,7 +193,7 @@
       ],
       "holeWhen": "mapUp",
       "holeInset": 0,
-      "holeOval": 70,
+      "holeOval": 70, "mapLayout": {"name": "mview", "safe": [690, 150, 540, 420]},
       "class": "content"
     },
     {

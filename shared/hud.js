@@ -280,7 +280,7 @@ const CAL_LAYOUTS = { grid: true, wincal: true, mapcal: true };
 // (MIT). PHEV HUD is a "standing" app, like Cluster functions: it gives way while another app holds a fresh
 // claim, and says it is on so that app hands the HUD back at the car's switch-off.
 const { HudClaim } = require('./kit/hud_claim');
-const CLAIM_ID = 'phev_hud';
+const CLAIM_ID = 'phev_cluster';
 const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
@@ -288,6 +288,7 @@ const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header com
 const lang = require('./lang');                    // the words of a theme, by the "language" setting
 const pieces = require('./pieces');                // the plug-in hybrid themes' building blocks (types p_...)
 const Ev = require('./ev');                        // a plug-in hybrid's electric side
+const Media = require('./media');                  // the song and its cover
 const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 // an image layer is "stalled" until its first pixels reach cluster-render, which after a rebuild takes a second or two
@@ -345,7 +346,6 @@ const MVIEW_RPM = 8000;            // the M view theme's rev scale: 0..8
 const MVIEW_SPEED = { us: 200, metric: 330 };
 const VDASH_RPM = 8000;            // the Vector theme's rev counter: 0..8
 const MEDIA_IF = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';   // the head unit's now playing (front)
-const MEDIA_TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
 /** A song's text for the baked fonts: accents kept, curly quotes and dashes made plain, the rest left out. */
 function mediaText(v) {
     let t = String(v === undefined || v === null ? '' : v);
@@ -507,9 +507,24 @@ function rgba(c) { return [c[0] / 255, c[1] / 255, c[2] / 255, (c[3] === undefin
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
+/* What a second display (the HUD) takes from the first one's HudApp, its "leader": everything the car says, and what is counted or
+ * learned from it. The car is listened to and asked once, whatever is drawn. */
+const SHARED = ['car', 'demo', 'score', 'runs', 'ev', 'media', 'cue', 'vstate', 'boostFes', 'boostFesAt', 'boostDme', 'boostDmeAt', 'boostPeak', 'intakeDme', 'intakeDmeAt',
+    'hvSoc', 'hvSocAt', 'fuelObd', 'fuelObdAt', 'tripKm', 'tripMs', 'tripT', 'driveMode', 'driveRaw', 'driveVariant', 'drivePhev', 'phevSeen', 'mDrive', 'fesWorks',
+    'carUnits', 'program', 'gradeMode', 'fuelL', 'rangeKm', 'ambient', 'tyres', 'sportPower', 'sportTorque', 'sportAt', 'demoKeep', 'demoSaved',
+    'gBuf', 'gSm', 'gEnv', 'gEnvAt', 'gBest', 'gTrail', 'testAt', 'modeDiag'];
+
 class HudApp {
-    constructor(ctx) {
+    /** leader: the HudApp of the app's other display, already made; without one this HudApp listens to the car itself. */
+    constructor(ctx, leader) {
         this.ctx = ctx;
+        this.leader = leader || null;
+        this.followers = [];
+        if (leader) {
+            leader.followers.push(this);
+            const o = this;        // what the constructor below sets for itself is dropped, later changes are the leader's
+            SHARED.forEach((k) => Object.defineProperty(this, k, { get: () => leader[k], set: (v) => { if (o.made) leader[k] = v; } }));
+        }
         this.log = ctx.log;
         this.config = (ctx.spec && ctx.spec.config) || {};
         // HUD_CLUSTER_SOCKET: the Mac bench's fake cluster-render; never set on the car
@@ -523,7 +538,7 @@ class HudApp {
         this.size = TARGET_SIZES[this.target];
         this.label = this.config.statusName || 'HUD';
         this.layoutTheme = null;         // the active layout's own theme, if it has one
-        this.layouts = new Layouts(ctx.dataDir, this.log, this.size);
+        this.layouts = new Layouts(ctx.dataDir, this.log, this.size, !!leader);
         this.widgets = new Map();        // widget.id -> { w, ref, sheet | null, last, lastPaint }
         this.sheets = [];                // the packed image layers: { ref, klass, z, x, y, w, h, members, buf }
         this.boostFes = null; this.boostFesAt = 0;    // bar, from the sport display signal
@@ -537,7 +552,7 @@ class HudApp {
         this.needsFuel = false;          // a shown widget uses the fuel level
         this.boostPeak = null;           // bar, the highest boost since the last 0-60 run started ({{boostPeak}})
         this.runs = new Runs(ctx.dataDir, this.log);   // the 0-60 timer (runs.js)
-        this.runs.onStart = () => { this.boostPeak = null; };
+        if (!leader) this.runs.onStart = () => { this.boostPeak = null; };
         this.tripKm = 0;                 // this drive (since the app started with the car): km driven and
         this.tripMs = 0;                 // ms moving, for {{avgSpeed}}
         this.tripT = 0;
@@ -569,7 +584,7 @@ class HudApp {
         this.fesWorks = false;           // FES has shown a mode other than Comfort: its mode is right on this car
         this.diagAt = {};                // when each busy candidate (Engine, Sport2: boost rides on it) was last looked at
 
-        this.slotsFile = path.join(ctx.dataDir || '.', 'slots.json');
+        this.slotsFile = path.join(ctx.dataDir || '.', leader ? 'slots_hud.json' : 'slots.json');
         this.slotPicks = {};             // { layout: { slot id: sensor id } }: the readout slots' picks (page.js Readouts)
         try { this.slotPicks = JSON.parse(fs.readFileSync(this.slotsFile, 'utf8')) || {}; } catch (e) { /* none yet */ }
         this.layoutSlots = [];           // the active layout's "slots"
@@ -595,12 +610,15 @@ class HudApp {
         this.testAt = null;              // the shift-light test's start (Date.now()), while it runs
         this.nightOn = false;            // the layout was built with the night colours (nightDim)
 
-        this.vstate = new VehicleState(this.log, () => this._guard('vehicle state', () => this._vehicleState()));
+        this.vstate = new VehicleState(this.log, () => this._all('vehicle state', (h) => h._vehicleState()));
         this.cue = new ShiftCue(ctx.dataDir, this.log);
         this.slotBumps = {};             // { slot id: sensor id }: a hot temperature shown there for now (smart_temps.js)
         this.ev = new Ev(this);
+        this.media = new Media(this.log, (px) => this._all('cover', (h) => h._coverChanged(px)));
+        this.needs = {};                 // which of the car's slower values the widgets shown use (_setNeeds)
         this.evKind = null;              // the kind (ev.js) the layout was built for, when it has "drv" toggles
-        this._setupVehicleData();
+        if (!leader) this._setupVehicleData();
+        this.made = true;
         this.layouts.onChange(() => this._rebuild());
         ctx.settings.onChange((key) => {
             // a theme or layout picked anywhere (the page asks first, the kit's All settings list doesn't): no longer stepping aside
@@ -608,11 +626,14 @@ class HudApp {
             if (PLACE_KEYS.indexOf(key) >= 0) this._guard('place', () => this._place());
             else if (LIVE_KEYS.indexOf(key) >= 0) this.widgets.forEach((x) => { x.last = null; });
             else if (key === 'powerForget') {      // a button: forgets, then goes back to off
-                if (ctx.settings.get(key) === true) { this.ev.forget(); ctx.settings.set(key, false); this._rebuild(); }
+                if (!leader && ctx.settings.get(key) === true) { this.ev.forget(); ctx.settings.set(key, false); this._rebuild(); }
             } else if (key === 'autoStart') { /* read by main.js at the next start only */ }
             else if (key !== 'demo') this._rebuild(); else this._status();
         });
     }
+
+    /** fn(HudApp) for this display and the ones that follow it. */
+    _all(what, fn) { [this].concat(this.followers).forEach((h) => h._guard(what, () => fn(h))); }
 
     /* ---------------- readout slots ---------------- */
 
@@ -650,12 +671,16 @@ class HudApp {
             if (sn) ids.push(sn.id);
         }));
         const j = JSON.stringify(shown) + ' ' + ids.join(' ');
-        this.needsBoost = /boost/.test(j);
-        this.needsIntake = /intake/.test(j);
-        this.needsHv = /hvSoc|\{\{ev:|evSoc|evRange|p_car|p_flow|p_stream|p_tank/.test(j);
-        this.ev.need = /evgauge|\{\{ev:|evKw|totKw|evTotal|evMotor|p_car|p_flow|p_stream|p_tank|p_road|"drv=/.test(j);
-        this.ev.needPedal = /evgauge|powAngle|eboost|modeB|motorB|"boostZone"/.test(j);
-        this.needsFuel = /fuel/i.test(j);
+        this.needs = {
+            boost: /boost/.test(j), intake: /intake/.test(j), fuel: /fuel/i.test(j),
+            hv: /hvSoc|\{\{ev:|evSoc|evRange|p_car|p_flow|p_stream|p_tank/.test(j),
+            kw: /evgauge|\{\{ev:|evKw|totKw|evTotal|evMotor|powAngle|p_glow|p_car|p_flow|p_stream|p_tank|p_road|"drv=/.test(j),
+            pedal: /evgauge|powAngle|eboost|modeB|motorB|"boostZone"/.test(j),
+        };
+        // the display that listens to the car asks for what either one shows
+        const L = this.leader || this, any = (k) => [L].concat(L.followers).some((h) => h.needs[k] === true);
+        L.needsBoost = any('boost'); L.needsIntake = any('intake'); L.needsHv = any('hv'); L.needsFuel = any('fuel');
+        L.ev.need = any('kw'); L.ev.needPedal = any('pedal');
     }
     /** A sensor's value now, as its slot shows it ('--' without one). */
     sensorValue(sn) { return sn ? this._token(sn.tok) : '--'; }
@@ -875,8 +900,8 @@ class HudApp {
         // one-at-a-time SOME/IP setup (signals.js) reaches every vehicle signal before it, whatever this one does
         extra[MEDIA_IF] = {
             $instance: 'HMI_CID',        // the front screen (the unit names its instances; there is no "1")
-            playerMetadata: (v) => this._mediaFeed('meta', v),
-            trackProgress: (v) => this._mediaFeed('progress', v),
+            playerMetadata: (v) => this.media.hmiMeta(v),
+            trackProgress: (v) => this.media.hmiProgress(v),
         };
         this.car = new Car(this.ctx, ['rpm', 'speed', 'temps', 'accel', 'gear', 'torque'], extra);
         // "Play demo": this.car becomes the show's stand-in (the car's own data unless the show plays)
@@ -912,7 +937,7 @@ class HudApp {
     _wireClientEvents(c, ci) {
         const tag = ci ? ' [connection ' + (ci + 1) + ']' : '';
         c.on('ready', () => {
-            this.log.info('cluster-render ready' + tag + ' (backend=' + c.backend + (c.hostLayers ? ', hosts from layers' : '') + ')');
+            this.log.info('cluster-render ready' + tag + ' (backend=' + c.backend + (c.hostLayers ? ', hosts from layers' : '') + (c.hostLayout ? ', map layouts' : '') + ')');
             if (ci === 0 && this.waze && this.target === 'panel') this.waze.hosting(c.hostLayers === true);
             if (ci === 0) this._rebuild(); else this._status();
         });
@@ -1016,7 +1041,7 @@ class HudApp {
         this.statusTimer = setInterval(() => this._guard('status', () => this._status()), 5000);
         if (this.target === 'hud') this.claimTimer = setInterval(() => this._guard('hud claim', () => this._hudClaim()), CLAIM_MS);
         this._status();
-        this._startDme();
+        if (!this.leader) { this._startDme(); this.media.start(this.ctx.signals); }
         if (this.waze) { this.waze.start(); this._wazeWant(); }
         this.screen.start();
     }
@@ -1049,6 +1074,9 @@ class HudApp {
         // middle of its height
         r.src_x = clamp(isNum(w.mapFocus) ? MAP_SLOT[2] / 2 - (w.mapFocus - r.x) / k : r.x + r.w / 2 - MAP_SLOT[0] - r.src_w / 2, MAP_SLOT[2] - r.src_w);
         r.src_y = clamp(isNum(w.mapFocus) ? (MAP_SLOT[3] - r.src_h) / 2 : r.y + r.h / 2 - MAP_SLOT[1] - r.src_h / 2, MAP_SLOT[3] - r.src_h);
+        // "mapLayout": the map in a size of its own, drawn by the phone for this window (Maps on cluster 0.18, "Map layouts";
+        // apps/phev_cluster/cluster-map-layouts.json, tools/map_layouts.js). An older service ignores the name and takes src.
+        if (w.mapLayout) r.layout = this.ctx.spec.id + '/' + w.mapLayout.name;
         return r;
     }
 
@@ -1058,7 +1086,7 @@ class HudApp {
      */
     _mapHost(r) {
         if (!this.waze || this.target !== 'panel') return;
-        const key = r ? [r.conn, r.x, r.y, r.w, r.h, r.src_x, r.src_y, r.src_w, r.src_h].join(',') : '';
+        const key = r ? [r.conn, r.x, r.y, r.w, r.h, r.src_x, r.src_y, r.src_w, r.src_h, r.layout || ''].join(',') : '';
         if (key === this.hostKey) return;
         if (this.hostCi !== null && this.clients[this.hostCi]) this.clients[this.hostCi].unhost('map');
         const was = this.hostKey;
@@ -1066,8 +1094,8 @@ class HudApp {
         this.hostCi = r ? r.conn : null;
         this.waze.hostState(null);
         if (!r) { if (was) this.log.info('waze: map host ended'); return; }
-        this._clientAt(r.conn).host('panel', { target: 'map', x: r.x, y: r.y, w: r.w, h: r.h, src_x: r.src_x, src_y: r.src_y, src_w: r.src_w, src_h: r.src_h });
-        this.log.info('waze: map host at ' + r.x + ',' + r.y + ' ' + r.w + 'x' + r.h + ', the map\'s ' + r.src_w + 'x' + r.src_h + ' at ' + r.src_x + ',' + r.src_y +
+        this._clientAt(r.conn).host('panel', { target: 'map', x: r.x, y: r.y, w: r.w, h: r.h, src_x: r.src_x, src_y: r.src_y, src_w: r.src_w, src_h: r.src_h, layout: r.layout });
+        this.log.info('waze: map host at ' + r.x + ',' + r.y + ' ' + r.w + 'x' + r.h + ', the map\'s ' + r.src_w + 'x' + r.src_h + ' at ' + r.src_x + ',' + r.src_y + (r.layout ? ', or its layout ' + r.layout : '') +
             ', connection ' + (r.conn + 1) + (this.clients[r.conn].ready ? (this.clients[r.conn].hostLayers ? '' : ' (kept: this cluster-render can\'t host)') : ' (sent once connected)'));
     }
 
@@ -1143,7 +1171,7 @@ class HudApp {
         clearInterval(this.claimTimer);
         clearTimeout(this.statusAskT);
         clearTimeout(this.diagTimer); this.diagTimer = null;
-        this.vstate.stop();
+        if (!this.leader) this.vstate.stop();
         this.stallTimers.forEach((t) => clearTimeout(t)); this.stallTimers.clear();
         if (this.waze) this._guard('waze stop', () => this.waze.stop());
         if (this.directions) this._guard('directions stop', () => this.directions.stop());
@@ -1152,6 +1180,8 @@ class HudApp {
         this.atlases.clear();
         if (this.gEnvTex) this.gEnvTex.clear();
         if (this.pieceTex) this.pieceTex.clear();
+        if (this.coverTex) this.coverTex.clear();
+        if (!this.leader) this.media.stop();
     }
 
     /**
@@ -1418,7 +1448,7 @@ class HudApp {
         if (m === this.driveMode && variant === this.driveVariant && phev === this.drivePhev) return;
         this.log.info('drive mode ' + MODE_NAME[m] + (variant ? ' ' + variant : '') + (phev ? ' (' + phev + ')' : '') + ' (' + raw + ')');
         this.driveMode = m; this.driveVariant = variant; this.drivePhev = phev;
-        if (this._layoutName() !== this.activeName) this._rebuild(); else this._status();
+        this._all('drive mode', (h) => { if (h._layoutName() !== h.activeName) h._rebuild(); else h._status(); });
     }
 
     _diag(name, v, drop) {
@@ -1518,7 +1548,7 @@ class HudApp {
                 if (!k) return;
                 s.own = k.own; s.peak = k.peak; s.peakT = k.peakT; s.limiterHits = k.limiterHits; this.boostPeak = k.boostPeak;
                 this.gEnv = k.gEnv; this.gBest = k.gBest; this.gTrail = k.gTrail; this.gEnvAt = Date.now();
-                this.widgets.forEach((x) => { x.last = null; });
+                this._all('demo', (h) => h.widgets.forEach((x) => { x.last = null; }));
             },
             // the drive mode the show is in (null: the car's own again); redrawn when the layout changes, or always with force
             drive: (m, force) => {
@@ -1526,7 +1556,7 @@ class HudApp {
                 if (m) { this.driveMode = m; this.driveVariant = null; this.drivePhev = null; }
                 else if (this.demoKeep) { this.driveMode = this.demoKeep.mode; this.driveVariant = this.demoKeep.variant; this.drivePhev = this.demoKeep.phev || null; this.demoKeep = null; }
                 // a calibration layout carries the DEMO tag only while the show plays (CAL_LAYOUTS): Play and Stop rebuild it
-                if (force || this._layoutName() !== this.activeName || CAL_LAYOUTS[this.activeName]) this._rebuild(); else this._status();
+                this._all('demo', (h) => { if (force || h._layoutName() !== h.activeName || CAL_LAYOUTS[h.activeName]) h._rebuild(); else h._status(); });
             },
         };
     }
@@ -1582,7 +1612,7 @@ class HudApp {
         const sp = this.score.shiftPoint(d.oil).rpm, lead = this.cue.lead(share && share.leadMs);
         // learned only on the car's own data, not in the test, and only from flashes the driver could see
         const learn = d.demo || testing || !this._countIn() ? null : { mode: this.gradeMode };
-        const seen = () => this.activeName !== 'off' && !!this.client.ready && Array.from(this.widgets.values()).some((x) => CUE_TYPES[x.w.type]);
+        const seen = () => [this].concat(this.followers).some((h) => h.activeName !== 'off' && !!h.client.ready && Array.from(h.widgets.values()).some((x) => CUE_TYPES[x.w.type]));
         this.cue.tick(testing ? test : d.rpm, now, sp, this.setting('redline'), lead, testing ? undefined : d.gear, this.rpmF, seen, learn);
     }
 
@@ -1819,8 +1849,8 @@ class HudApp {
             case 'badge': return badges.text(this.setting('badge'), this.setting('badgeBMW') === true);
             case 'speed': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v * 0.621371 : v) : v, 0); }
             case 'u:speed': return us ? 'MPH' : 'KM/H';
-            case 'mediaTitle': return this._mediaOn() ? this.media.title : '';
-            case 'mediaArtist': return this._mediaOn() ? this.media.artist : '';
+            case 'mediaTitle': return this._mediaOn() ? mediaText(this.media.title) : '';
+            case 'mediaArtist': return this._mediaOn() ? mediaText(this.media.artist) : '';
             case 'mediaElapsed': { const e = this._mediaElapsed(); return e === null ? '' : clockOf(e); }
             case 'mediaLeft': { const e = this._mediaElapsed(); return e === null ? '' : '-' + clockOf(this.media.total - e); }
             case 'speed2': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v : v * 0.621371) : v, 0); }   // the other unit
@@ -2491,6 +2521,7 @@ class HudApp {
             c.uniform(ref, 'u_size', [w.w, w.h]);
             c.uniform(ref, 'u_tile', rgb(color(t, 'tile')));
             c.uniform(ref, 'u_note', rgb(color(t, w.color || 'accent')));
+            this.coverAsset(x);
             c.uniform(ref, 'u_track', rgba(color(t, 'track')));
         } else if (w.type === 'evbatt') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -2576,39 +2607,20 @@ class HudApp {
 
     _holeRadius(w) { return isNum(w.holeRadius) ? w.holeRadius : 28; }
 
-    /**
-     * Now playing from HmiMediaState: playerMetadata (two lines, each tagged TITLE / ARTIST / ALBUM, or three rows)
-     * and trackProgress (elapsed, total). Only the front screen's (sink FRONT). The first few values are logged, so a
-     * car's log shows what it really sends (the time unit, which source fills it).
-     */
-    _mediaFeed(kind, v) {
-        if (!v || typeof v !== 'object') return;
-        if (v.sink !== undefined && v.sink !== 0 && v.sink !== 'FRONT') return;
-        const m = this.media || (this.media = { title: '', artist: '', elapsed: 0, total: 0, at: 0, moved: 0 });
-        this.mediaLogged = (this.mediaLogged || 0) + 1;
-        if (this.mediaLogged <= 6) this.log.info('media ' + kind + ': ' + JSON.stringify(v).slice(0, 300));
-        if (kind === 'meta') {
-            const type = (t) => MEDIA_TYPES[t] || String(t || '').toUpperCase();
-            const lines = [[mediaText(v.firstLineText), type(v.firstLineType)], [mediaText(v.secondLineText), type(v.secondLineType)]];
-            let title = '', artist = '';
-            lines.forEach(([t, k]) => { if (!t) return; if (k === 'TITLE' && !title) title = t; else if (k === 'ARTIST' && !artist) artist = t; });
-            if (!title) title = (lines.find(([t, k]) => t && k !== 'ARTIST' && t !== artist) || [''])[0];
-            if (!artist) artist = (lines.find(([t]) => t && t !== title) || [''])[0];
-            if (!title && v.threeRowText) {
-                const rows = String(v.threeRowText).split(/[\r\n]+/).map(mediaText).filter(Boolean);
-                title = rows[0] || ''; artist = rows[1] || '';
-            }
-            if (title !== m.title || artist !== m.artist) { m.elapsed = 0; m.total = 0; m.moved = 0; }
-            m.title = title; m.artist = artist;
-        } else {
-            const e = Number(v.elapsed), t = Number(v.total);
-            if (!isFinite(e) || !isFinite(t) || v.hasProgress === false) { m.total = 0; return; }
-            // milliseconds or seconds: a track over ~3 hours in seconds is unlikely, so a big total is ms
-            const k = t > 10800 ? 1000 : 1;
-            if (e / k !== m.elapsed) m.moved = Date.now();
-            m.elapsed = e / k; m.total = t / k; m.at = Date.now();
+    /** The cover as a texture on a layer's connection (rgba8), black until there is one; bound as u_cover. Kept across rebuilds. */
+    coverAsset(x) {
+        if (!this.coverTex) this.coverTex = new Map();
+        let ref = this.coverTex.get(x.ci);
+        if (!ref) {
+            ref = x.c.asset({ target: this.target, format: 'rgba8', w: Media.SIDE, h: Media.SIDE, sampling: 'bilinear' });
+            if (!ref) return;
+            this.coverTex.set(x.ci, ref);
+            x.c.pixels(ref, null, this.media.cover || Buffer.alloc(Media.SIDE * Media.SIDE * 4));
         }
+        x.c.bind(x.ref, 'u_cover', ref);
     }
+    /** A new cover, or none (null: the note comes back). */
+    _coverChanged(px) { if (px && this.coverTex) this.coverTex.forEach((ref, ci) => this.clients[ci].pixels(ref, null, px)); }
 
     /** Something is playing that has a title (the music panel shows it; "showWhen": "media"). */
     _mediaOn() { return !!(this.media && this.media.title); }
@@ -2646,18 +2658,12 @@ class HudApp {
     _tick() {
         const now = Date.now();
         this._smoothRpm(now);
-        this._cueTick(now);
+        if (!this.leader) this._cueTick(now);
         if (now - (this.bumpAt || 0) >= 1000) { this.bumpAt = now; smartTemps.bumpTick(this); }
-        // the 0-60 timer only on the car's own data (the demo drive would set a best time)
-        if (!this.car.data().demo) this.runs.update(this.car.data().speed, now, this.setting('units') === 'us' ? 'us' : 'metric');
-        this._trip(now);
-        this._gTick(now);
-        this.ev.tick(now);
+        if (!this.leader) this._carTick(now);
         if (this.client.ready && ((this.evKind && this.ev.kind() !== this.evKind)
             || (this.ev.charging !== this.wasCharging && this._layoutName() !== this.activeName))) this._rebuild();
         this.wasCharging = this.ev.charging;
-        const b = this._boost();
-        if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
         if (!this.client.ready) return;
         // shift light: blink the whole bar at 8 Hz once the rpm reaches the redline
         const rpm = this._raw('rpm');
@@ -2666,6 +2672,17 @@ class HudApp {
         // the count-in's latched flash: the shift bars and arcs flash with it at 5 Hz (shift_cue.js)
         if (!flashing && this._countIn() && this.cue.now.shift) this.flash = this.cue.blink(now);
         this.widgets.forEach((x) => this._guard('widget ' + x.w.id, () => this._update(x, now, false)));
+    }
+
+    /** What is counted from the car's data, once for both displays. */
+    _carTick(now) {
+        // the 0-60 timer only on the car's own data (the demo drive would set a best time)
+        if (!this.car.data().demo) this.runs.update(this.car.data().speed, now, this.setting('units') === 'us' ? 'us' : 'metric');
+        this._trip(now);
+        this._gTick(now);
+        this.ev.tick(now);
+        const b = this._boost();
+        if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
     }
 
     /** This drive's distance and moving time (the car's own data only; standing still doesn't count). */
@@ -2891,10 +2908,10 @@ class HudApp {
             x.c.uniform(x.ref, 'u_on', [v === null ? 0 : 1]);
         } else if (w.type === 'evsong') {
             const on = this._mediaOn() ? 1 : 0, p = on ? this._raw('mediaPct') : null;
-            const v = isNum(p) ? Math.round(clamp01(p / 100) * 250) / 250 : -1, key = on + '|' + v;
+            const v = isNum(p) ? Math.round(clamp01(p / 100) * 250) / 250 : -1, cv = this.media.cover ? 1 : 0, key = on + '|' + v + '|' + cv;
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_v', [on, v]);
+            x.c.uniform(x.ref, 'u_val', [on, v, cv]);
         } else if (w.type === 'evbatt') {
             const s = this._raw('evSoc'), v = isNum(s) ? Math.round(clamp01(s / 100) * 500) / 500 : 0;
             if (!force && v === x.last) return;

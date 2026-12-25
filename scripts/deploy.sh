@@ -2,10 +2,10 @@
 # Push edited layouts to the car over SSH, without reinstalling the app.
 #
 #   ./scripts/deploy.sh root@<car-ip-or-hostname> [layout.json ...]
-#   APP=phev_cluster ./scripts/deploy.sh root@<car> gt3.json      (the cluster app; default: PHEV HUD)
+#   SIDE=hud ./scripts/deploy.sh root@<car> sport.json      (the HUD's layouts; default: the cluster's)
 #
-# With no files it pushes the app's built-in layouts from apps/<app>/hud/layouts/.
-# They land in the app's data folder, <app>/data/layouts/, where a file overrides the
+# With no files it pushes the app's built-in layouts from apps/phev_cluster/hud/layouts/ (the HUD's: windshield/layouts/).
+# They land in the app's data folder, <app>/data/layouts/ (the HUD's: layouts_hud/), where a file overrides the
 # built-in layout of the same name (layouts.js). The running app watches that folder and
 # redraws the HUD by itself. Delete a file there to go back to the built-in layout.
 #
@@ -15,7 +15,8 @@
 # cauliflowermossgrape/idrive7-apps' docs) and SSH access as root.
 set -euo pipefail
 
-APP_ID="${APP:-phev_hud}"
+APP_ID="phev_cluster"
+if [ "${SIDE:-cluster}" = hud ]; then FOLDER=windshield; INTO=layouts_hud; else FOLDER=hud; INTO=layouts; fi
 OAP_ROOT="/var/opt/public/oap"
 
 usage() {
@@ -28,7 +29,7 @@ usage() {
 CAR_HOST="$1"; shift
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LAYOUT_DIR="$(dirname "$SCRIPT_DIR")/apps/${APP_ID}/hud/layouts"
+LAYOUT_DIR="$(dirname "$SCRIPT_DIR")/apps/${APP_ID}/${FOLDER}/layouts"
 if [ $# -eq 0 ]; then set -- "$LAYOUT_DIR"/*.json; fi
 
 # Check each file locally first: valid JSON, so the car never gets a file it would refuse.
@@ -41,7 +42,7 @@ if [ -z "$APP_DIR" ]; then
     echo "Could not find ${APP_ID} under ${OAP_ROOT} on ${CAR_HOST}. Is the app installed?" >&2
     exit 1
 fi
-DEST="${APP_DIR}/data/layouts"
+DEST="${APP_DIR}/data/${INTO}"
 echo "App folder on the car: ${APP_DIR}"
 
 # The data folder belongs to the app's own user: create layouts/ as that user's files.

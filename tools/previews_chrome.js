@@ -3,13 +3,13 @@
 /**
  * previews_chrome.js - tools/previews.py for a Mac without Pillow: the theme pictures of the settings page, shot and scaled in
  * headless Chrome. The app's bench must be running (BENCH_PORT=8078 node bench/server.js phev_cluster):
- *   node tools/previews_chrome.js <phev_cluster|phev_hud> <port> <layout> ...
- * Writes apps/<app>/hud/previews/<layout>.json. Changes the bench's settings (not the app's). Needs Node 22 or later.
+ *   node tools/previews_chrome.js <cluster|hud> <port> <layout> ...
+ * Writes apps/phev_cluster/<hud|windshield>/previews/<layout>.json. Changes the bench's settings (not the app's). Needs Node 22 or later.
  */
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const [app, port, ...names] = process.argv.slice(2);
-const panel = app === 'phev_cluster';
+const panel = app === 'cluster', H_ = panel ? '' : 'h_';
 const W = panel ? 1920 : 800, H = panel ? 720 : 480;
 // name: [crop x, y, w, h, picture w, h] (as tools/previews.py)
 const PICS = panel ? { big: [0, 0, 1920, 720, 888, 333], small: [0, 0, 1920, 720, 280, 105] }
@@ -33,14 +33,14 @@ const post = (u, b) => fetch(`http://localhost:${port}/${u}`, { method: 'POST', 
         const call = (method, params) => new Promise((r) => { pending[++id] = r; ws.send(JSON.stringify({ id, method, params: params || {} })); });
         await call('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
         await post('setting', { key: 'demo', value: 'auto' });
-        await post('setting', { key: 'byMode', value: false });
-        if (panel) await post('setting', { key: 'nightDim', value: 'off' });
+        await post('setting', { key: H_ + 'byMode', value: false });
+        await post('setting', panel ? { key: 'nightDim', value: 'off' } : { key: 'hudShows', value: 'own' });
         await post('drive', { value: 17 });
         await post('signals', { mode: 'manual', values: VALUES });
         for (const n of names) {
-            await post('setting', { key: 'hudLayout', value: n });
+            await post('setting', { key: H_ + 'hudLayout', value: n });
             await wait(2600);
-            await call('Page.navigate', { url: `http://localhost:${port}/?only=1&backdrop=0&clean=1&car=0` });
+            await call('Page.navigate', { url: `http://localhost:${port}/?only=1&backdrop=0&clean=1&car=0&view=${panel ? 'panel' : 'hud'}` });
             await wait(3200);
             const png = (await call('Page.captureScreenshot', { format: 'png' })).data, out = {};
             await call('Page.navigate', { url: 'about:blank' });
@@ -57,7 +57,7 @@ const post = (u, b) => fetch(`http://localhost:${port}/${u}`, { method: 'POST', 
                     return btoa(s); })()` });
                 out[k] = { w: c[4], h: c[5], z: zlib.deflateSync(Buffer.from(r.result.value, 'base64'), { level: 9 }).toString('base64') };
             }
-            fs.writeFileSync(path.join(__dirname, '..', 'apps', app, 'hud', 'previews', n + '.json'), JSON.stringify(out));
+            fs.writeFileSync(path.join(__dirname, '..', 'apps', 'phev_cluster', panel ? 'hud' : 'windshield', 'previews', n + '.json'), JSON.stringify(out));
             console.log(n + ' ' + Math.round(JSON.stringify(out).length / 1024) + ' KB');
         }
         ws.close();

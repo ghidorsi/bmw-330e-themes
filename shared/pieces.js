@@ -23,7 +23,7 @@
  *            each, "ev" (a hybrid only)]; "zones": up to 3 thin bands [from deg, to deg, role, "ev" (a hybrid only)]; "zero" deg: where the light starts (left of it the light is the charging green);
  *            "shift": true: a green band at the shift point and a red one from the redline (of a scale from start to start + sweep)
  *   p_shade  darkens a map's edges so what is written there reads: "top" / "bottom" px of fade, "side" [x0, x1] fades to the
- *            background to the right, "dark" [x, y, w, h] a soft dark patch, "glow" [x, y, r, reach] light round a gauge, brighter with the revs
+ *            background to the right, "left" [x0, x1] to the left of it, "dark" [x, y, w, h] a soft dark patch, "glow" [x, y, r, reach] light round a gauge, brighter with the revs
  * "showWhen" ("!mapUp", "media") and "navHide" work as on texts. Plain Node 8 (the car's 8.16.2).
  */
 const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -87,7 +87,7 @@ const P = {};
 P.p_bars = {
     fs: fs(`
 uniform vec4 u_b0; uniform vec4 u_b1; uniform vec4 u_b2; uniform vec4 u_b3;
-uniform vec4 u_v; uniform vec4 u_l;
+uniform vec4 u_val; uniform vec4 u_l;
 uniform vec3 u_c0; uniform vec3 u_c1; uniform vec3 u_c2; uniform vec3 u_c3;
 uniform vec4 u_track; uniform vec4 u_g; uniform vec3 u_red; uniform vec3 u_mark;
 void bar(vec2 p, vec4 b, float v, float l, vec3 c, inout vec4 o) {
@@ -101,8 +101,8 @@ void bar(vec2 p, vec4 b, float v, float l, vec3 c, inout vec4 o) {
     if (b.z > 0.0) over(o, u_mark, cov(abs(x - b.z * b.y) - 1.5));
 }
 void paint(vec2 p, inout vec4 o) {
-    bar(p, u_b0, u_v.x, u_l.x, u_c0, o); bar(p, u_b1, u_v.y, u_l.y, u_c1, o);
-    bar(p, u_b2, u_v.z, u_l.z, u_c2, o); bar(p, u_b3, u_v.w, u_l.w, u_c3, o);
+    bar(p, u_b0, u_val.x, u_l.x, u_c0, o); bar(p, u_b1, u_val.y, u_l.y, u_c1, o);
+    bar(p, u_b2, u_val.z, u_l.z, u_c2, o); bar(p, u_b3, u_val.w, u_l.w, u_c3, o);
 }`),
     create(w, h) {
         const u = { u_track: rgba(col(h, w, 'trackColor', 'track')), u_g: [w.bar || 12, w.seg ? w.seg[0] : 0, w.seg ? w.seg[1] : 0, w.seg ? 0 : (w.bar || 12) / 2],
@@ -117,14 +117,14 @@ void paint(vec2 p, inout vec4 o) {
             v.push(r && isNum(r.v) ? q(r.v, Math.max(200, Math.round(b.w / 2))) : -1); l.push(r && isNum(r.limit) ? r.limit : -1);
             u['u_b' + i] = b ? [b.x - w.x, b.w, r.zero, 0] : [0, 0, 0, 0];
         }
-        u.u_v = v; u.u_l = l;
+        u.u_val = v; u.u_l = l;
         return u;
     },
 };
 
 P.p_dial = {
     fs: fs(`
-uniform vec4 u_geo; uniform vec4 u_ang; uniform vec4 u_n; uniform vec2 u_v;
+uniform vec4 u_geo; uniform vec4 u_ang; uniform vec4 u_n; uniform vec2 u_val;
 uniform vec4 u_face; uniform vec4 u_track; uniform vec3 u_rim; uniform vec3 u_tick; uniform vec3 u_lit; uniform vec3 u_red; uniform vec3 u_nd;
 float dir(float s) { return s < 0.0 ? -1.0 : 1.0; }
 void paint(vec2 p, inout vec4 o) {
@@ -136,7 +136,7 @@ void paint(vec2 p, inout vec4 o) {
     if (u_geo.w > 0.0) {
         float al = cov(abs(r - u_geo.z + u_geo.w * 0.5) - u_geo.w * 0.5) * cov(edge);
         if (u_n.z > 0.0) { float sl = sw / u_n.z; al *= cov((abs(mod(a, sl) - sl * 0.5) - sl * 0.5) * k + 3.0); }
-        float v = u_v.x * sw, z = u_ang.w * sw, on = u_v.y * step(min(v, z), a) * step(a, max(v, z));
+        float v = u_val.x * sw, z = u_ang.w * sw, on = u_val.y * step(min(v, z), a) * step(a, max(v, z));
         over(o, u_track.rgb, al * u_track.a);
         over(o, u_ang.z <= 1.0 && a > u_ang.z * sw ? u_red : u_lit, al * on);
     }
@@ -147,8 +147,8 @@ void paint(vec2 p, inout vec4 o) {
         vec3 c = u_ang.z <= 1.0 && a > u_ang.z * sw - 0.5 ? u_red : u_tick;
         over(o, c, in0 * max(cov(am - 2.5) * cov(ri - 26.0 - r), cov(an - 1.2) * cov(ri - 13.0 - r) * 0.8) * cov(r - ri));
     }
-    if (u_n.w > 0.0 && u_v.y > 0.5) {
-        float n = radians(u_ang.x + s * u_v.x * sw), y = dot(d, vec2(sin(n), -cos(n))), x = abs(dot(d, vec2(cos(n), sin(n))));
+    if (u_n.w > 0.0 && u_val.y > 0.5) {
+        float n = radians(u_ang.x + s * u_val.x * sw), y = dot(d, vec2(sin(n), -cos(n))), x = abs(dot(d, vec2(cos(n), sin(n))));
         over(o, u_nd, cov(max(x - mix(5.0, 2.5, clamp((y - u_n.w) / (ri - u_n.w), 0.0, 1.0)), max(u_n.w - y, y - ri + 8.0))));
     }
 }`),
@@ -159,68 +159,70 @@ void paint(vec2 p, inout vec4 o) {
             u_face: rgba(face), u_track: rgba(col(h, w, 'trackColor', 'track')), u_rim: rgb(col(h, w, 'rim', 'line')), u_tick: rgb(col(h, w, 'tick', 'fg')),
             u_lit: rgb(col(h, w, 'color', 'fg')), u_red: rgb(h.pieceColor('hot')), u_nd: rgb(col(h, w, 'needleColor', 'fg')) };
     },
-    values(w, h) { const v = frac(h, w); return { u_v: [v === null ? 0 : q(v, 720), v === null ? 0 : 1] }; },
+    values(w, h) { const v = frac(h, w); return { u_val: [v === null ? 0 : q(v, 720), v === null ? 0 : 1] }; },
 };
 
 P.p_vinyl = {
     fs: fs(NOTE + `
-uniform vec4 u_geo; uniform float u_rot; uniform vec3 u_disc; uniform vec3 u_label; uniform vec3 u_ink; uniform float u_note;
+uniform vec4 u_geo; uniform float u_rot; uniform vec3 u_disc; uniform vec3 u_label; uniform vec3 u_ink; uniform vec2 u_note; uniform sampler2D u_cover;
 void paint(vec2 p, inout vec4 o) {
     vec2 d = p - u_geo.xy;
     float r = length(d), a = atan(d.y, d.x) - u_rot;
     float g = 0.5 + 0.5 * cos(r * 1.05), sh = pow(abs(cos(a)), 14.0) * 0.16;
     over(o, u_disc * (0.8 + 0.3 * g) + sh, cov(r - u_geo.z));
     over(o, u_label, cov(r - u_geo.w));
-    if (u_note > 0.0) {
+    if (u_note.x > 0.0) {
         float cs = cos(u_rot), sn = sin(u_rot);
-        over(o, u_ink, cov(note(vec2(cs * d.x + sn * d.y, -sn * d.x + cs * d.y) / u_note) * u_note));
+        vec2 e = vec2(cs * d.x + sn * d.y, -sn * d.x + cs * d.y);
+        if (u_note.y > 0.5) { over(o, texture2D(u_cover, clamp(e / (2.0 * u_geo.w) + 0.5, 0.0, 1.0)).rgb, cov(r - u_geo.w)); over(o, u_disc, cov(r - 0.07 * u_geo.w)); }
+        else over(o, u_ink, cov(note(e / u_note.x) * u_note.x));
     }
 }`),
-    create(w, h) { return { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.label], u_disc: rgb(col(h, w, 'disc', 'tile')), u_label: rgb(col(h, w, 'color', 'accent')), u_ink: rgb(h.pieceColor('ink')), u_note: [w.note || 0] }; },
+    create(w, h, x) { h.coverAsset(x); return { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.label], u_disc: rgb(col(h, w, 'disc', 'tile')), u_label: rgb(col(h, w, 'color', 'accent')), u_ink: rgb(h.pieceColor('ink')) }; },
     values(w, h, now, x) {
         const v = h._raw('speed'), dt = x.t ? Math.min(200, now - x.t) : 0;
         x.t = now; x.rot = ((x.rot || 0) + (isNum(v) ? Math.min(v, 120) / 120 * 2.6 : 0) * dt / 1000) % (2 * Math.PI);
-        return { u_rot: [q(x.rot, 200)] };
+        return { u_rot: [q(x.rot, 200)], u_note: [w.note || 0, h.media.cover ? 1 : 0] };
     },
 };
 
 P.p_glow = {
     fs: fs(`
-uniform vec4 u_geo; uniform vec3 u_c; uniform float u_p;
+uniform vec4 u_geo; uniform vec3 u_c; uniform float u_pow;
 void paint(vec2 p, inout vec4 o) {
     float r = length(p - u_geo.xy) - u_geo.z;
     if (r < -1.0) return;
     float f = clamp(1.0 - r / u_geo.w, 0.0, 1.0), e = exp(-r / (u_geo.w * 0.11));
-    o = vec4(mix(u_c, vec3(1.0), 0.35 * e), cov(-r) * clamp((0.55 * f * f + 0.6 * e) * u_p, 0.0, 1.0));
+    o = vec4(mix(u_c, vec3(1.0), 0.35 * e), cov(-r) * clamp((0.55 * f * f + 0.6 * e) * u_pow, 0.0, 1.0));
 }`),
     create(w, h) { return { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.reach], u_c: rgb(col(h, w, 'color', 'accent')) }; },
-    values(w, h) { const t = h._raw('totKw'), e = h._raw('evKw'), k = Math.max(isNum(t) ? t : 0, isNum(e) ? -e * 2 : 0); return { u_p: [q(0.55 + 0.45 * Math.sqrt(clamp(k / 160, 0, 1)), 50)] }; },
+    values(w, h) { const t = h._raw('totKw'), e = h._raw('evKw'), k = Math.max(isNum(t) ? t : 0, isNum(e) ? -e * 2 : 0); return { u_pow: [q(0.55 + 0.45 * Math.sqrt(clamp(k / 160, 0, 1)), 50)] }; },
 };
 
 P.p_blade = {
     fs: fs(`
-uniform vec4 u_geo; uniform vec4 u_v; uniform vec3 u_c; uniform vec4 u_track; uniform vec3 u_red;
+uniform vec4 u_geo; uniform vec4 u_val; uniform vec3 u_c; uniform vec4 u_track; uniform vec3 u_red;
 void paint(vec2 p, inout vec4 o) {
     float x = u_geo.x > 0.0 ? p.x : u_size.x - p.x, t = 1.0 - p.y / u_size.y, b = 4.0 * t * (1.0 - t);
     float x1 = u_size.x - 6.0 - u_geo.y * b, w = u_geo.z * b;               // the edge towards the middle, and the blade's width there
     float a = cov(max(x - x1 , x1 - w - x) * 0.8);
     float s = t + (x1 - x) / u_size.y * 0.35 * (t - 0.5), n = s * u_geo.w;
     a *= cov((abs(fract(n) - 0.5) - 0.5) * u_size.y / u_geo.w + 2.0);
-    float k = (floor(n) + 0.5) / u_geo.w, on = u_v.y * step(min(u_v.x, u_v.z), k) * step(k, max(u_v.x, u_v.z));
+    float k = (floor(n) + 0.5) / u_geo.w, on = u_val.y * step(min(u_val.x, u_val.z), k) * step(k, max(u_val.x, u_val.z));
     over(o, u_track.rgb, a * u_track.a);
-    over(o, k > u_v.w ? u_red : u_c, a * on);
+    over(o, k > u_val.w ? u_red : u_c, a * on);
 }`),
     create(w, h) {
         const m = range(h, w);
         w._z = m[0] < 0 ? -m[0] / (m[1] - m[0]) : 0;
         return { u_geo: [w.side === 'left' ? 1 : -1, w.bulge, w.thick, w.slats || 40], u_c: rgb(col(h, w, 'color', 'accent')), u_track: rgba(h.pieceColor('track')), u_red: rgb(h.pieceColor('hot')) };
     },
-    values(w, h) { const v = frac(h, w); return { u_v: [v === null ? 0 : q(v, 200), v === null ? 0 : 1, w._z, w.red ? h.setting('redline') / range(h, w)[1] : 2] }; },
+    values(w, h) { const v = frac(h, w); return { u_val: [v === null ? 0 : q(v, 200), v === null ? 0 : 1, w._z, w.red ? h.setting('redline') / range(h, w)[1] : 2] }; },
 };
 
 P.p_road = {
     fs: fs(`
-uniform vec4 u_geo; uniform vec4 u_v; uniform vec4 u_z; uniform vec3 u_l; uniform vec3 u_r; uniform vec4 u_road; uniform vec4 u_track; uniform vec3 u_line;
+uniform vec4 u_geo; uniform vec4 u_val; uniform vec4 u_z; uniform vec3 u_l; uniform vec3 u_r; uniform vec4 u_road; uniform vec4 u_track; uniform vec3 u_line;
 void side(vec2 p, float s, vec2 v, float z, vec3 c, inout vec4 o) {
     vec2 a = vec2(u_geo.x + s * u_geo.w * 0.05, u_geo.y), b = vec2(u_geo.x + s * u_geo.w, u_geo.z), d = b - a;
     float t = 1.0 - clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0), al = cov(seg(p, a, b) - mix(u_z.w, u_z.w * 0.5, t));
@@ -235,8 +237,8 @@ void paint(vec2 p, inout vec4 o) {
         float z = 1.0 / (t + 0.08), dash = step(fract(z * 1.6 + u_z.z), 0.45);
         over(o, u_line, dash * cov(abs(abs(x) - hw * 0.36) - max(0.8, 5.0 * t)) * clamp(t * 3.0, 0.0, 1.0) * 0.9);
     }
-    side(p, -1.0, u_v.xy, u_z.x, u_l, o);
-    side(p, 1.0, u_v.zw, u_z.y, u_r, o);
+    side(p, -1.0, u_val.xy, u_z.x, u_l, o);
+    side(p, 1.0, u_val.zw, u_z.y, u_r, o);
     if (u_road.a > 0.0) {                                                    // our car from behind
         vec2 c = p - vec2(u_geo.x, u_geo.z - 74.0); c.x = abs(c.x);
         over(o, vec3(0.0), 0.5 * cov(box(c, vec2(0.0, 66.0), vec2(96.0, 8.0), 8.0)));
@@ -255,26 +257,26 @@ void paint(vec2 p, inout vec4 o) {
     values(w, h, now, x) {
         const v = h._raw('speed'), dt = x.t ? Math.min(200, now - x.t) : 0, l = frac(h, { signal: 'evKw', min: -40, max: 80 }), r = frac(h, w);
         x.t = now; x.d = ((x.d || 0) + (w.car !== false && isNum(v) ? v / 60 : 0) * dt / 1000) % 1;
-        return { u_v: [l === null ? 0 : q(l, 200), l === null ? 0 : 1, r === null ? 0 : q(r, 200), r === null ? 0 : 1], u_z: [1 / 3, 0, q(x.d, 100), w.edge || 9] };
+        return { u_val: [l === null ? 0 : q(l, 200), l === null ? 0 : 1, r === null ? 0 : q(r, 200), r === null ? 0 : 1], u_z: [1 / 3, 0, q(x.d, 100), w.edge || 9] };
     },
 };
 
 P.p_tape = {
     fs: fs(`
-uniform sampler2D u_font; uniform vec4 u_grid; uniform vec4 u_t; uniform vec4 u_v; uniform vec2 u_max; uniform vec4 u_bg; uniform vec3 u_ink; uniform vec3 u_mark;
+uniform sampler2D u_font; uniform vec4 u_grid; uniform vec4 u_t; uniform vec4 u_val; uniform vec2 u_max; uniform vec4 u_bg; uniform vec3 u_ink; uniform vec3 u_mark;
 float digit(float n, float i) { return mod(floor(n / (i < 0.5 ? 1.0 : (i < 1.5 ? 10.0 : 100.0)) + 0.001), 10.0); }
 void paint(vec2 p, inout vec4 o) {
     float top = 12.0, h = u_size.y - 18.0;
     float a = cov(box(p, vec2(u_size.x * 0.5, top + h * 0.5), vec2(u_size.x, h) * 0.5, 6.0));
     float fade = 0.72 + 0.28 * (1.0 - pow(abs(p.x / u_size.x * 2.0 - 1.0), 2.0));
     over(o, u_bg.rgb * mix(1.0, fade, step(0.5, u_bg.a)), a * u_bg.a);
-    if (u_v.y > 0.5) {
-        float n = u_v.x + (p.x - u_v.z) / u_t.x, k = floor(n + 0.5), lx = (n - k) * u_t.x;      // in steps
+    if (u_val.y > 0.5) {
+        float n = u_val.x + (p.x - u_val.z) / u_t.x, k = floor(n + 0.5), lx = (n - k) * u_t.x;      // in steps
         float s = floor(n * u_t.y + 0.5), sx = abs(n * u_t.y - s) * u_t.x / u_t.y;
         float ok = step(-0.02, n) * step(n, u_max.x + 0.02), y = p.y - top;
         over(o, u_ink, a * ok * max(cov(abs(lx) - 2.2) * cov(y - h * 0.34), cov(sx - 1.2) * cov(y - h * 0.18)));
         if (k >= 0.0 && k <= u_max.x) {
-            float num = k * u_t.z, nd = num < 9.5 ? 1.0 : (num < 99.5 ? 2.0 : 3.0), cw = u_grid.z * u_v.w * u_max.y, ch = u_grid.w * u_v.w;
+            float num = k * u_t.z, nd = num < 9.5 ? 1.0 : (num < 99.5 ? 2.0 : 3.0), cw = u_grid.z * u_val.w * u_max.y, ch = u_grid.w * u_val.w;
             float c = lx / cw + nd * 0.5, i = floor(c), yy = (p.y - (u_size.y - 8.0 - ch)) / ch;
             if (c >= 0.0 && i < nd && yy > 0.0 && yy < 1.0) {
                 float g = u_t.w + digit(num, nd - 1.0 - i), cx = mod(g, u_grid.x), cy = floor(g / u_grid.x);
@@ -282,7 +284,7 @@ void paint(vec2 p, inout vec4 o) {
             }
         }
     }
-    vec2 m = vec2(abs(p.x - u_v.z), p.y);
+    vec2 m = vec2(abs(p.x - u_val.z), p.y);
     over(o, u_mark, max(cov(m.x - 1.8), cov((m.x - (20.0 - m.y * 0.85)) * 0.75)));
 }`),
     create(w, h, x) {
@@ -294,7 +296,7 @@ void paint(vec2 p, inout vec4 o) {
     values(w, h) {
         let r = h._raw(w.signal);
         if (w.signal === 'speed' && isNum(r) && h.setting('units') === 'us') r *= 0.621371;
-        return { u_v: [isNum(r) ? q(clamp(r, 0, w.max) / w.step, w.px) : 0, isNum(r) ? 1 : 0, (w.mark || w.x + w.w / 2) - w.x, w._k] };
+        return { u_val: [isNum(r) ? q(clamp(r, 0, w.max) / w.step, w.px) : 0, isNum(r) ? 1 : 0, (w.mark || w.x + w.w / 2) - w.x, w._k] };
     },
 };
 
@@ -306,7 +308,7 @@ const POWER = (h) => {
 const run = (x, now, ev) => { const dt = x.t ? Math.min(200, now - x.t) : 0; x.t = now; x.ph = (((x.ph || 0) + clamp(ev / 20, -1.5, 1.5) * dt / 1000) % 1 + 1) % 1; return q(x.ph, 40); };
 P.p_car = {
     fs: fs(`
-uniform float u_k; uniform vec4 u_v; uniform vec3 u_ev; uniform vec3 u_gas; uniform vec3 u_line; uniform vec3 u_off; uniform vec3 u_body; uniform float u_ph;
+uniform float u_k; uniform vec4 u_val; uniform vec3 u_ev; uniform vec3 u_gas; uniform vec3 u_line; uniform vec3 u_off; uniform vec3 u_body; uniform float u_ph;
 float C(float d) { return cov(d * u_k); }                                  // drawn in the piece's own units, u_k px each
 void paint(vec2 p, inout vec4 o) {
     vec2 c = (p - u_size * 0.5) / u_k, m = vec2(abs(c.x), c.y);                 // a 124 x 250 car
@@ -319,7 +321,7 @@ void paint(vec2 p, inout vec4 o) {
     over(o, vec3(0.05, 0.06, 0.08), C(max(box(m, vec2(0.0, 83.0), vec2(38.0, 9.0), 6.0), m.x - 34.0 - (83.0 - c.y) * 0.3)));
     over(o, vec3(0.95), C(seg(m, vec2(28.0, -112.0), vec2(43.0, -99.0)) - 2.6));
     over(o, vec3(1.0, 0.27, 0.2), C(seg(m, vec2(24.0, 113.0), vec2(43.0, 104.0)) - 2.6));
-    vec3 ec = mix(u_off, u_ev, u_v.x), gc = mix(u_off, u_gas, u_v.y);
+    vec3 ec = mix(u_off, u_ev, u_val.x), gc = mix(u_off, u_gas, u_val.y);
     float dash = step(fract(c.y / 12.0 + u_ph), 0.6);
     over(o, gc, C(abs(box(c, vec2(0.0, -76.0), vec2(21.0, 17.0), 5.0)) - 1.8));
     over(o, gc, C(box(vec2(abs(c.x), c.y), vec2(8.0, -76.0), vec2(1.6, 9.0), 1.0)) + C(box(c, vec2(0.0, -76.0), vec2(1.6, 9.0), 1.0)));
@@ -327,43 +329,43 @@ void paint(vec2 p, inout vec4 o) {
     over(o, ec, C(abs(length(c - vec2(0.0, -14.0)) - 12.0) - 2.0));
     over(o, ec, C(max(m.x - 1.6, max(-c.y, c.y - 21.0))) * dash);
     over(o, ec, C(abs(box(c, vec2(0.0, 34.0), vec2(26.0, 12.0), 4.0)) - 1.8));
-    over(o, ec, C(max(box(c, vec2(0.0, 34.0), vec2(22.0, 8.0), 2.0), c.x + 22.0 - 44.0 * u_v.z)));
+    over(o, ec, C(max(box(c, vec2(0.0, 34.0), vec2(22.0, 8.0), 2.0), c.x + 22.0 - 44.0 * u_val.z)));
     over(o, ec, C(max(abs(c.y - 66.0) - 1.8, m.x - 46.0)) * step(fract(m.x / 10.0 - u_ph), 0.6));
 }`),
     create(w, h) { return { u_k: [w.scale || w.h / 250], u_ev: rgb(col(h, w, 'color', 'ev')), u_gas: rgb(h.pieceColor('gas')), u_line: rgb(h.pieceColor('dim')), u_off: rgb(h.pieceColor('line')), u_body: rgb(col(h, w, 'body', 'tile')) }; },
-    values(w, h, now, x) { const s = POWER(h); return { u_v: [Math.abs(s.ev) > 1 ? 1 : 0, s.ice, s.soc, 0], u_ph: [run(x, now, s.ev)] }; },
+    values(w, h, now, x) { const s = POWER(h); return { u_val: [Math.abs(s.ev) > 1 ? 1 : 0, s.ice, s.soc, 0], u_ph: [run(x, now, s.ev)] }; },
 };
 
 P.p_flow = {
     fs: fs(`
-uniform float u_k; uniform vec4 u_v; uniform vec3 u_ev; uniform vec3 u_gas; uniform vec3 u_line; uniform vec3 u_fg; uniform float u_ph;
+uniform float u_k; uniform vec4 u_val; uniform vec3 u_ev; uniform vec3 u_gas; uniform vec3 u_line; uniform vec3 u_fg; uniform float u_ph;
 float C(float d) { return cov(d * u_k); }                                  // drawn in the piece's own units, u_k px each
 void paint(vec2 p, inout vec4 o) {
     vec2 c = (p - u_size * 0.5) / u_k;                                       // 460 x 120
-    vec3 ec = mix(u_line, u_ev, u_v.x), gc = mix(u_line, u_gas, u_v.y);
-    over(o, ec, C(max(abs(c.y) - 3.0, max(-130.0 - c.x, c.x + 52.0))) * mix(1.0, step(fract(-c.x / 26.0 + u_ph), 0.62), u_v.x));
+    vec3 ec = mix(u_line, u_ev, u_val.x), gc = mix(u_line, u_gas, u_val.y);
+    over(o, ec, C(max(abs(c.y) - 3.0, max(-130.0 - c.x, c.x + 52.0))) * mix(1.0, step(fract(-c.x / 26.0 + u_ph), 0.62), u_val.x));
     over(o, gc, C(max(abs(c.y) - 3.0, max(52.0 - c.x, c.x - 128.0))));
     vec2 b = c - vec2(-180.0, 0.0);
     over(o, u_fg, C(abs(box(b, vec2(0.0, 4.0), vec2(36.0, 44.0), 8.0)) - 2.2) + C(box(b, vec2(0.0, -46.0), vec2(14.0, 4.0), 2.0)));
-    over(o, u_ev, C(max(box(b, vec2(0.0, 4.0), vec2(28.0, 36.0), 4.0), 40.0 - 72.0 * u_v.z - b.y)));
+    over(o, u_ev, C(max(box(b, vec2(0.0, 4.0), vec2(28.0, 36.0), 4.0), 40.0 - 72.0 * u_val.z - b.y)));
     over(o, u_fg, C(abs(length(c) - 40.0) - 4.0) + C(length(c) - 13.0));
     vec2 g = c - vec2(180.0, 0.0);
     float en = min(box(g, vec2(0.0, 6.0), vec2(38.0, 30.0), 6.0), min(box(g, vec2(-2.0, -30.0), vec2(20.0, 8.0), 3.0), box(g, vec2(44.0, 6.0), vec2(8.0, 16.0), 3.0)));
-    over(o, mix(u_line, u_gas, u_v.y), C(mix(abs(en + 2.2) - 2.2, en, u_v.y)));
+    over(o, mix(u_line, u_gas, u_val.y), C(mix(abs(en + 2.2) - 2.2, en, u_val.y)));
 }`),
     create(w, h) { return { u_k: [w.scale || Math.min(w.w / 470, w.h / 120)], u_ev: rgb(col(h, w, 'color', 'ev')), u_gas: rgb(h.pieceColor('gas')), u_line: rgb(h.pieceColor('line')), u_fg: rgb(h.pieceColor('fg')) }; },
-    values(w, h, now, x) { const s = POWER(h); return { u_v: [Math.abs(s.ev) > 1 ? 1 : 0, s.ice, s.soc, 0], u_ph: [run(x, now, s.ev)] }; },
+    values(w, h, now, x) { const s = POWER(h); return { u_val: [Math.abs(s.ev) > 1 ? 1 : 0, s.ice, s.soc, 0], u_ph: [run(x, now, s.ev)] }; },
 };
 
 P.p_curve = {
     fs: fs(`
-uniform vec4 u_v; uniform vec4 u_g; uniform vec3 u_c; uniform vec4 u_track; uniform vec3 u_red;
+uniform vec4 u_val; uniform vec4 u_g; uniform vec3 u_c; uniform vec4 u_track; uniform vec3 u_red;
 void paint(vec2 p, inout vec4 o) {
     float n = p.x / u_size.x * u_g.x, i = floor(n), t = (i + 0.5) / u_g.x;
     float s = smoothstep(0.0, 1.0, t / 0.72), top = u_size.y * (1.0 - mix(u_g.y, 1.0, t < 0.72 ? s : 1.0 - 0.12 * (t - 0.72) / 0.28));
     float a = cov((abs(fract(n) - 0.5) - 0.38) * u_size.x / u_g.x) * cov(top - p.y);
     over(o, u_track.rgb, a * u_track.a);
-    over(o, t > u_v.w ? u_red : u_c, a * u_v.y * step(min(u_v.x, u_v.z), t) * step(t, max(u_v.x, u_v.z)));
+    over(o, t > u_val.w ? u_red : u_c, a * u_val.y * step(min(u_val.x, u_val.z), t) * step(t, max(u_val.x, u_val.z)));
 }`),
     create(w, h) { const m = range(h, w); w._z = m[0] < 0 ? -m[0] / (m[1] - m[0]) : 0; return { u_g: [w.count || 60, w.low || 0.28, 0, 0], u_c: rgb(col(h, w, 'color', 'accent')), u_track: rgba(h.pieceColor('track')), u_red: rgb(h.pieceColor('hot')) }; },
     values: P.p_blade.values,
@@ -472,17 +474,18 @@ void paint(vec2 p, inout vec4 o) {
 
 P.p_shade = {
     fs: fs(`
-uniform vec4 u_f; uniform vec4 u_g; uniform vec4 u_d; uniform vec3 u_c; uniform vec3 u_bg; uniform float u_p;
+uniform vec4 u_f; uniform vec2 u_f2; uniform vec4 u_g; uniform vec4 u_d; uniform vec3 u_c; uniform vec3 u_bg; uniform float u_pow;
 void paint(vec2 p, inout vec4 o) {
     float t = clamp(1.0 - p.y / max(u_f.x, 1.0), 0.0, 1.0), b = clamp(1.0 - (u_size.y - p.y) / max(u_f.y, 1.0), 0.0, 1.0);
     float s = u_f.w > 0.0 ? smoothstep(u_f.z, u_f.w, p.x) : 0.0;
+    if (u_f2.y > 0.0) s = max(s, 1.0 - smoothstep(u_f2.x, u_f2.y, p.x));
     vec2 e = max(abs(p - u_d.xy) - u_d.zw, 0.0) / 60.0;
     o = vec4(u_bg, 1.0 - (1.0 - 0.82 * t * t) * (1.0 - 0.8 * b * b) * (1.0 - s) * (1.0 - (u_d.z > 0.0 ? 0.72 : 0.0) * exp(-dot(e, e) * 3.0)));
-    if (u_g.w > 0.0) { float g = clamp(1.0 - (length(p - u_g.xy) - u_g.z) / u_g.w, 0.0, 1.0); over(o, u_c, g * g * u_p); }
+    if (u_g.w > 0.0) { float g = clamp(1.0 - (length(p - u_g.xy) - u_g.z) / u_g.w, 0.0, 1.0); over(o, u_c, g * g * u_pow); }
     over(o, vec3(1.0), 0.15 * cov(u_size.y - 1.5 - p.y));
 }`),
-    create(w, h) { const g = w.glow, s = w.side, d = w.dark; return { u_d: d ? [d[0] + d[2] / 2 - w.x, d[1] + d[3] / 2 - w.y, d[2] / 2, d[3] / 2] : [0, 0, 0, 0], u_f: [w.top || 0, w.bottom || 0, s ? s[0] - w.x : 0, s ? s[1] - w.x : 0], u_g: g ? [g[0] - w.x, g[1] - w.y, g[2], g[3]] : [0, 0, 0, 0], u_c: rgb(col(h, w, 'color', 'accent')), u_bg: rgb(h.pieceColor('bg')) }; },
-    values(w, h) { const r = h._raw('rpm'); return { u_p: [w.glow ? q(0.14 + 0.34 * clamp((isNum(r) ? r : 0) / h._barMax(), 0, 1), 40) : 0] }; },
+    create(w, h) { const g = w.glow, s = w.side, l = w.left, d = w.dark; return { u_f2: l ? [l[0] - w.x, l[1] - w.x] : [0, 0], u_d: d ? [d[0] + d[2] / 2 - w.x, d[1] + d[3] / 2 - w.y, d[2] / 2, d[3] / 2] : [0, 0, 0, 0], u_f: [w.top || 0, w.bottom || 0, s ? s[0] - w.x : 0, s ? s[1] - w.x : 0], u_g: g ? [g[0] - w.x, g[1] - w.y, g[2], g[3]] : [0, 0, 0, 0], u_c: rgb(col(h, w, 'color', 'accent')), u_bg: rgb(h.pieceColor('bg')) }; },
+    values(w, h) { const r = h._raw('rpm'); return { u_pow: [w.glow ? q(0.14 + 0.34 * clamp((isNum(r) ? r : 0) / h._barMax(), 0, 1), 40) : 0] }; },
 };
 
 // a real instrument: chrome ring, matt face, a long needle from the hub, a small gauge at the foot ("inset")
@@ -556,14 +559,14 @@ void band(vec2 p, vec4 l, vec4 b, vec3 c, float ph, float dir, inout vec4 o) {  
 // each motor's power as a band as wide as it is strong, both ending at the total
 P.p_stream = {
     fs: fs(`
-uniform vec4 u_l; uniform vec4 u_e; uniform vec4 u_i; uniform vec4 u_v; uniform vec4 u_ic; uniform vec3 u_ce; uniform vec3 u_ci; uniform vec3 u_line; uniform vec3 u_fg;
+uniform vec4 u_l; uniform vec4 u_e; uniform vec4 u_i; uniform vec4 u_val; uniform vec4 u_ic; uniform vec3 u_ce; uniform vec3 u_ci; uniform vec3 u_line; uniform vec3 u_fg;
 ${BAND}
 void paint(vec2 p, inout vec4 o) {
-    band(p, u_l, u_e, u_ce, u_v.x, u_v.w, o); band(p, u_l, u_i, u_ci, u_v.y, 1.0, o);
+    band(p, u_l, u_e, u_ce, u_val.x, u_val.w, o); band(p, u_l, u_i, u_ci, u_val.y, 1.0, o);
     float s = u_ic.z;
     vec2 b = p - vec2(u_ic.x, u_e.x);
     over(o, u_fg, cov(abs(box(b, vec2(0.0), vec2(0.38, 0.55) * s, 0.1 * s)) - 0.03 * s) + cov(box(b, vec2(0.0, -0.61) * s, vec2(0.18, 0.05) * s, 0.03 * s)));
-    over(o, u_ce, cov(max(box(b, vec2(0.0), vec2(0.29, 0.46) * s, 0.03 * s), (0.46 - 0.92 * u_v.z) * s - b.y)));
+    over(o, u_ce, cov(max(box(b, vec2(0.0), vec2(0.29, 0.46) * s, 0.03 * s), (0.46 - 0.92 * u_val.z) * s - b.y)));
     vec2 g = (p - vec2(u_ic.x, u_i.x)) / (1.1 * s);
     float en = min(box(g, vec2(-0.05, 0.06), vec2(0.4, 0.31), 0.06), min(box(g, vec2(-0.04, -0.32), vec2(0.21, 0.13), 0.05), box(g, vec2(0.4, 0.07), vec2(0.1, 0.15), 0.04)));
     over(o, mix(u_line, u_ci, u_ic.w), cov(en * 1.1 * s));
@@ -577,19 +580,19 @@ void paint(vec2 p, inout vec4 o) {
         const r = (v) => q(v, 2);
         return { u_l: [g[1] - w.x, g[2] - w.x, 0.72, k], u_ic: [g[0] - w.x, 0, 100 * (w.icon || k), s.ice], u_ce: rgb(back ? h.pieceColor('charge') : col(h, w, 'color', 'ev')),
             u_e: [g[3] - w.y, r(e1), r(a * 0.94), r(a)], u_i: [g[4] - w.y, r(i1), r(b * 0.94), r(b)],
-            u_v: [roll(x, 'e', now, clamp(s.ev / 24, -1.6, 1.6)), roll(x, 'i', now, b ? 0.4 + clamp((i || 0) / 90, 0, 1.4) : 0), s.soc, back ? -1 : 1] };
+            u_val: [roll(x, 'e', now, clamp(s.ev / 24, -1.6, 1.6)), roll(x, 'i', now, b ? 0.4 + clamp((i || 0) / 90, 0, 1.4) : 0), s.soc, back ? -1 : 1] };
     },
 };
 
 // charging: the band runs into a battery that fills up
 P.p_tank = {
     fs: fs(`
-uniform vec4 u_l; uniform vec4 u_b; uniform vec4 u_box; uniform vec2 u_v; uniform vec3 u_c; uniform vec3 u_line; uniform vec3 u_fg; uniform vec3 u_tile;
+uniform vec4 u_l; uniform vec4 u_b; uniform vec4 u_box; uniform vec2 u_val; uniform vec3 u_c; uniform vec3 u_line; uniform vec3 u_fg; uniform vec3 u_tile;
 ${BAND}
 void paint(vec2 p, inout vec4 o) {
     vec2 c = u_box.xy + u_box.zw * 0.5, h = u_box.zw * 0.5;
-    band(p, u_l, u_b, u_c, u_v.y, 1.0, o);
-    float d = box(p, c, h, 26.0), L = u_box.y + u_box.w * (1.0 - u_v.x), w = 6.2832 * u_v.y;
+    band(p, u_l, u_b, u_c, u_val.y, 1.0, o);
+    float d = box(p, c, h, 26.0), L = u_box.y + u_box.w * (1.0 - u_val.x), w = 6.2832 * u_val.y;
     over(o, u_fg, cov(box(p, vec2(u_box.x + u_box.z + 18.0, c.y), vec2(10.0, 50.0), 8.0)));
     over(o, u_tile, cov(d));
     float s1 = L + 11.0 * sin(p.x / 62.0 + w), s2 = L + 9.0 * sin(p.x / 62.0 + 1.7 - w);
@@ -598,7 +601,7 @@ void paint(vec2 p, inout vec4 o) {
     over(o, u_fg, cov(abs(d) - 4.0));
 }`),
     create(w, h) { const b = w.box; return { u_l: [0, b[0] - w.x + 10, 2, 1], u_b: w.band, u_box: [b[0] - w.x, b[1] - w.y, b[2], b[3]], u_c: rgb(col(h, w, 'color', 'charge')), u_line: rgb(h.pieceColor('line')), u_fg: rgb(h.pieceColor('fg')), u_tile: rgb(h.pieceColor('tile')) }; },
-    values(w, h, now, x) { const s = POWER(h); return { u_v: [s.soc, roll(x, 'c', now, clamp(-s.ev / 12, 0.15, 0.6))] }; },
+    values(w, h, now, x) { const s = POWER(h); return { u_val: [s.soc, roll(x, 'c', now, clamp(-s.ev / 12, 0.15, 0.6))] }; },
 };
 
 // a value as a sound wave: the bars up to it are lit

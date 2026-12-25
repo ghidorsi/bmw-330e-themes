@@ -1,8 +1,10 @@
-# PHEV HUD
+# PHEV Cluster + HUD: the HUD
 
-<img src="icon.png" width="72" align="left" alt="PHEV HUD icon">
+Part of the same app as [the cluster](README.md). By default the HUD goes with the cluster's theme; pick a layout on the page's HUD side to give it its own.
 
-Puts your own readouts on the windshield HUD: gear, a shift bar, boost, oil and coolant temperatures, a clock, or any car sensor you pick. BMW's HUD already shows the speed, so these layouts leave it out. Open **PHEV HUD** from the apps menu on the center screen and set it up on its page.
+<img src="icon.png" width="72" align="left" alt="App icon">
+
+Puts your own readouts on the windshield HUD: gear, a shift bar, boost, oil and coolant temperatures, a clock, or any car sensor you pick. BMW's HUD already shows the speed, so these layouts leave it out. Open **PHEV Cluster + HUD**, then **HUD** at the top left, from the apps menu on the center screen and set it up on its page.
 
 <p align="center"><img src="../../docs/images/hud-redline.gif" width="600" alt="Redline layout"></p>
 
@@ -113,7 +115,7 @@ While a route runs, the next turn shows in a corner of the layout: an arrow, its
 - **Off (BMW's own HUD):** the first picture on the Layouts tab, for the mode picked there. To turn the HUD off in every mode, turn off Change with the drive mode and pick it.
 - **Change with the drive mode** (on by default): the HUD follows the car's drive mode, with a layout for each: Hybrid, Electric, Battery Control, Sport, XtraBoost, Eco Pro and Charging on a plug-in hybrid. On the Layouts tab, tap a mode and then a picture; tap the mode again for the full list. In Sport, BMW's own HUD adds its rev band bottom left, next to its speed; every layout leaves that corner empty. Until the car reports a mode, the plain layout setting is used.
 - **Modes without a layout of their own:** Electric and Battery Control start on "Same as Hybrid", XtraBoost on "Same as Sport" and Charging on "Same as the mode". Adaptive counts as Hybrid, and Hybrid Eco Pro as Eco Pro. With Settings, Car on Not a hybrid, the modes are Comfort (and Adaptive), Sport, Sport Plus ("Same as Sport") and Eco Pro.
-- **With Redline:** while Redline holds the HUD, PHEV HUD draws nothing and the status line says so. It comes back by itself when Redline lets go, and Redline hands the HUD back when the car is switched off.
+- **With Redline:** while Redline holds the HUD, this app draws nothing there and the status line says so. It comes back by itself when Redline lets go, and Redline hands the HUD back when the car is switched off.
 - **M cars:** the Efficient, Sport and Sport+ modes of M cars are not recognised yet, so the layout doesn't change with them. The last line of the Settings tab shows the value your car sends; please post it in an issue so it can be added.
 - **With PHEV Cluster:** on cluster-render 0.5.1 and newer, a HUD layout and a cluster theme show at the same time. On older cluster-render they share one screen slot and take turns: pick a layout while a cluster theme is on and the page asks whether to turn the theme off, and it asks the same the other way round.
 

@@ -99,7 +99,7 @@ Object.keys(FONTS).forEach((app) => {
         return;
     }
     Object.keys(all).forEach((n) => {
-        fs.writeFileSync(path.join(__dirname, '..', 'apps', app, 'hud', 'fonts', n + '.json'), JSON.stringify(all[n]));
+        fs.writeFileSync(path.join(__dirname, '..', 'apps', 'phev_cluster', app === 'phev_hud' ? 'windshield' : 'hud', 'fonts', n + '.json'), JSON.stringify(all[n]));
         console.log(n, all[n].size + 'px', 'cell', all[n].cellHeight, 'baseline', all[n].baseline, Object.keys(all[n].glyphs).length, 'glyphs');
     });
 });

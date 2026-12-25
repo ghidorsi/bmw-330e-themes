@@ -13,7 +13,7 @@ const BASE = 0x48500000;            // our image ids ('HP' + n): clear of the ki
 const cache = Object.create(null);
 let next = 0;
 
-/** { id, w, h } of layout `name`'s picture ('big' or 'small'), or null when there is none. */
+/** { id, w, h } of layout `name`'s picture ('big' or 'small'), or null when there is none; "w:<name>": a HUD layout's. */
 function get(name, size) {
     const key = name + ':' + size;
     if (cache[key] !== undefined) return cache[key];

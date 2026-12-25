@@ -1,8 +1,10 @@
-# PHEV Cluster
+# PHEV Cluster + HUD: the cluster
+
+The HUD's layouts are in [HUD.md](HUD.md).
 
 <img src="icon.png" width="72" align="left" alt="PHEV Cluster icon">
 
-Redraws the whole instrument cluster in a theme of your choice. Open **PHEV Cluster** from the apps menu on the center screen: its own page has the themes with pictures, the readouts, the badge, the Waze map, warnings and settings.
+Redraws the whole instrument cluster in a theme of your choice. Open **PHEV Cluster + HUD** from the apps menu on the center screen: its own page has the themes with pictures, the readouts, the badge, the Waze map, warnings and settings.
 
 <p align="center"><img src="../../docs/images/cluster-gt3.gif" width="900" alt="GT3 race dash"></p>
 
@@ -151,7 +153,7 @@ More themes are on the way.
 - **Change with the drive mode** (on by default): the cluster follows the car's drive mode, with a theme for each: Hybrid, Electric, Battery Control, Sport, XtraBoost, Eco Pro and Charging on a plug-in hybrid. On the Themes tab, tap a mode and then a picture; tap the mode again for the full list. Until the car reports a mode, the plain theme setting is used.
 - **M cars:** Efficient, Sport and Sport+ from M Setup switch the theme too.
 - **Modes without a theme of their own:** Electric and Battery Control start on "Same as Hybrid", XtraBoost on "Same as Sport" and Charging on "Same as the mode". Adaptive counts as Hybrid, and Hybrid Eco Pro as Eco Pro. With Settings, Car on Not a hybrid, the modes are Comfort (and Adaptive), Sport, Sport Plus ("Same as Sport") and Eco Pro.
-- **With PHEV HUD:** on cluster-render 0.5.1 and newer, a cluster theme and a HUD layout show at the same time. On older cluster-render they share one screen slot and take turns: pick a theme while the HUD is on and the page asks whether to turn PHEV HUD off, and it asks the same the other way round.
+- **With the HUD:** on cluster-render 0.5.1 and newer, a cluster theme and a HUD layout show at the same time. On older cluster-render they share one screen slot and take turns: pick a theme while the HUD is on and the page asks whether to turn PHEV HUD off, and it asks the same the other way round.
 
 ## Settings
 
@@ -187,7 +189,7 @@ More themes are on the way.
 
 ## Requirements
 
-[cluster-render](https://github.com/robertnisipeanu/idrive-apps), installed from the `robertnisipeanu/idrive-apps` Store source. Version 0.5.1 or newer lets the theme show together with PHEV HUD.
+[cluster-render](https://github.com/robertnisipeanu/idrive-apps), installed from the `robertnisipeanu/idrive-apps` Store source. Version 0.5.1 or newer lets the theme show together with the HUD.
 
 ## On the car
 

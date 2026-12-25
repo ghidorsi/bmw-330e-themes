@@ -558,6 +558,9 @@ def build(app_id, language='en'):
             raise SystemExit('%s: app.json "shared" lists %r, which is not a .js file in shared/' % (app_id, f))
         if not os.path.exists(os.path.join(adir, f)):
             shutil.copy(sp, os.path.join(src, 'javascript', f))
+    # the map sizes the app asks of Maps on cluster (its README, "Map layouts"): read beside package.json
+    if os.path.isfile(os.path.join(adir, 'cluster-map-layouts.json')):
+        shutil.copy(os.path.join(adir, 'cluster-map-layouts.json'), os.path.join(src, 'cluster-map-layouts.json'))
     for f in os.listdir(adir):
         if f.endswith('.js'):
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', 'app.js' if f == 'main.js' else f))

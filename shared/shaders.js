@@ -1726,11 +1726,12 @@ void main() {
 `;
 
 // The 330e theme's song piece (GLSL ES 1.00): a square tile with a note at the left, the progress line at the bottom
-// right. u_v: 1 while something plays, progress 0..1 (-1: the source has none).
+// right. u_val: 1 while something plays, progress 0..1 (-1: the source has none), 1 with a cover (u_cover) for the tile.
 const EVSONG = `precision mediump float;
 varying vec2 v_uv;
 uniform vec2 u_size;
-uniform vec2 u_v;
+uniform vec3 u_val;
+uniform sampler2D u_cover;
 uniform vec3 u_tile;
 uniform vec3 u_note;
 uniform vec4 u_track;
@@ -1738,7 +1739,7 @@ uniform vec4 u_track;
 float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
 
 void main() {
-    if (u_v.x < 0.5) { gl_FragColor = vec4(0.0); return; }
+    if (u_val.x < 0.5) { gl_FragColor = vec4(0.0); return; }
     vec2 p = v_uv * u_size;
     float s = u_size.y;
     if (p.x < s + 1.0) {
@@ -1751,12 +1752,12 @@ void main() {
         m = min(m, max(abs(n.x - 80.5) - 2.5, max(26.0 - n.y, n.y - 70.0)));
         float bar = n.y - (32.0 - (n.x - 46.0) * 6.0 / 32.0);
         m = min(m, max(max(46.0 - n.x, n.x - 83.0), max(-bar, bar - 11.0)));
-        gl_FragColor = vec4(mix(u_tile, u_note, cov(m)), a);
+        gl_FragColor = vec4(u_val.z > 0.5 ? texture2D(u_cover, clamp(p / s, 0.0, 1.0)).rgb : mix(u_tile, u_note, cov(m)), a);
         return;
     }
     float t = (p.x - s - 24.0) / (u_size.x - s - 24.0);
-    if (u_v.y < 0.0 || t < 0.0 || p.y < s - 6.0) { gl_FragColor = vec4(0.0); return; }
-    gl_FragColor = t <= u_v.y ? vec4(1.0) : u_track;
+    if (u_val.y < 0.0 || t < 0.0 || p.y < s - 6.0) { gl_FragColor = vec4(0.0); return; }
+    gl_FragColor = t <= u_val.y ? vec4(1.0) : u_track;
 }
 `;
 

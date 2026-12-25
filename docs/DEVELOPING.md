@@ -5,7 +5,7 @@
 ```
 apps/<id>/        one folder per app: app.json, main.js (entry), NOTICE, README
                   subfolders (hud/: fonts, layouts) are packed into <folder>.pack by the build
-shared/           the cluster-render drawing engine both apps use; an app lists the files it needs
+shared/           the cluster-render drawing engine for both displays; the app lists the files it needs
                   in app.json "shared" and the build copies them in
 kit/              cauliflowermossgrape's MGU App Kit (MIT, kit/LICENSE): runtime/ ships inside each app,
                   tools/ builds it. Changes from upstream: kit/tools/build.py copies the app.json
@@ -25,7 +25,7 @@ mgu-repo.json     tells the Store how to build the apps
 ## Test on the Mac
 
 ```sh
-node bench/server.js                   # PHEV HUD, then open http://localhost:8078
+node bench/server.js                   # then open http://localhost:8078 (the HUD: /?view=hud)
 node bench/server.js phev_cluster    # PHEV Cluster
 ```
 
@@ -53,11 +53,11 @@ Each app's layouts are `apps/<id>/hud/layouts/<name>.json` (`schemaVersion: 2`).
 To try an edited layout on the car without reinstalling:
 
 ```sh
-./scripts/deploy.sh root@<car-ip-or-hostname> my-layout.json                    # PHEV HUD
-APP=phev_cluster ./scripts/deploy.sh root@<car-ip-or-hostname> gt3.json        # PHEV Cluster
+./scripts/deploy.sh root@<car-ip-or-hostname> gt3.json               # the cluster
+SIDE=hud ./scripts/deploy.sh root@<car-ip-or-hostname> sport.json    # the HUD
 ```
 
-The file lands in the app's `data/layouts/` on the car, overrides the built-in layout of the same name, and the running app reloads it by itself.
+The file lands in the app's `data/layouts/` (`data/layouts_hud/` for the HUD) on the car, overrides the built-in layout of the same name, and the running app reloads it by itself.
 
 ## Fonts
 

@@ -310,19 +310,20 @@ def powerdial(t, k, cx, cy, r):
 @theme('twin', 'Dois mostradores', 'twin', 'e')
 def twin(t, k):
     t.face(k, (560, 30, 800, 350), nomap=False)
-    r, y = 286, 332
-    t.classic(330, y, r, 'speed', 'speed', major=8, minor=3, needleColor='needle', inset=dict(signal='fuel', max=1), insetColor=t.ac)
-    t.around(330, y, 196, -128, 256, ['{{dial:%d}}' % i for i in range(9)], 'e_title', 'fg')
+    # 250: the right one ends short of BMW's brake tile (x 1820)
+    L, Q, r, y = 358, 1562, 250, 332
+    t.classic(L, y, r, 'speed', 'speed', major=8, minor=3, needleColor='needle', inset=dict(signal='fuel', max=1), insetColor=t.ac)
+    t.around(L, y, 170, -128, 256, ['{{dial:%d}}' % i for i in range(9)], 'e_title', 'fg')
     foot = dict(inset=dict(signal='evSoc', max=100), insetColor=t.ac, needleColor='needle')
     if E(k):
-        t.classic(1590, y, r, 'evKw', 80, -40, major=6, minor=4, arc=[-128, -42.7, 4], **foot)
-        t.around(1590, y, 194, -128, 256, ['-40', '-20', '0', '20', '40', '60', '80'], 'e_title', 'fg')
+        t.classic(Q, y, r, 'evKw', 80, -40, major=6, minor=4, arc=[-128, -42.7, 4], **foot)
+        t.around(Q, y, 168, -128, 256, ['-40', '-20', '0', '20', '40', '60', '80'], 'e_title', 'fg')
     else:
-        t.classic(1590, y, r, 'rpm', 'rpm', major=7, minor=4, red=True, **foot)
-        t.around(1590, y, 200, -128, 256, list('01234567'), 'e_val', 'fg', 'hot')
-    for x, top, name in ((330, '{{u:speedLc}}', '{{L:petrol}}'), (1590, 'kW' if E(k) else 'x 1000 rpm', '{{L:battery}}')):
-        t.text(x, 252, 180, top, color='dim'); t.text(x, 438, 150, name, color='dim')
-        t.text(x - 124, 531, 40, '0'); t.text(x + 124, 531, 40, '1')
+        t.classic(Q, y, r, 'rpm', 'rpm', major=7, minor=4, red=True, **foot)
+        t.around(Q, y, 174, -128, 256, list('01234567'), 'e_val', 'fg', 'hot')
+    for x, top, name in ((L, '{{u:speedLc}}', '{{L:petrol}}'), (Q, 'kW' if E(k) else 'x 1000 rpm', '{{L:battery}}')):
+        t.text(x, 262, 170, top, color='dim'); t.text(x, 425, 150, name, color='dim')
+        t.text(x - 108, 506, 40, '0'); t.text(x + 108, 506, 40, '1')
     # battery, wheel, engine: under the map, or large in its place
     t.fx('flow', 'p_flow', 762, 394, 396, 100, scale=.84, color=t.ac, showWhen='mapUp')
     t.text(752, 458, 110, '{{ev:soc}}', 'e_title', align='right', showWhen='mapUp'); t.text(1178, 458, 130, '{{ev:fuelRange}}', 'e_title', align='left', showWhen='mapUp')
@@ -403,16 +404,16 @@ def flow(t, k):
 def music(t, k):
     t.face(k)
     # the speed as a sound wave
-    t.text(90, 262, 420, '{{speed}}', 'o_hero', align='left'); t.text(592, 262, 100, '{{u:speedLc}}', color='dim', align='right')
-    t.fx('wave', 'p_wave', 86, 290, 510, 218, count=36, signal='speed', max='speed', color=t.ac)
-    for i in range(5): t.text(94 + i * 124, 546, 70, '{{dial:%d}}' % (i * 2), color='dim')
+    t.text(118, 266, 420, '{{speed}}', 'o_hero', align='left'); t.text(592, 262, 100, '{{u:speedLc}}', color='dim', align='right')
+    t.fx('wave', 'p_wave', 110, 290, 486, 218, count=36, signal='speed', max='speed', color=t.ac)
+    for i in range(5): t.text(118 + i * 118, 546, 70, '{{dial:%d}}' % (i * 2), color='dim')
     t.fx('cover', 'evsong', 700, 110, 330, 330, color=t.ac)
     t.text(1066, 190, 320, '{{mediaTitle}}', 'o_title', 'fg', 'left', ellipsis=True, showWhen='media')
     t.text(1066, 238, 320, '{{mediaArtist}}', None, 'dim', 'left', ellipsis=True, showWhen='media')
     t.text(1066, 214, 320, '{{L:nosong}}', None, 'dim', 'left', showWhen='!media')
     t.bar(1066, 290, 294, t.ac, 8, None, 20, signal='mediaPct', max=100)
     t.text(1066, 432, 280, '{{gear}}', 'o_mid', t.ac, 'left')
-    t.rowsat(1440, 220, 390, 110, 'soc', 'evr', 'fuel')
+    t.rowsat(1440, 220, 360, 110, 'soc', 'evr', 'fuel')
     if E(k): t.bar(700, 660, 517, t.ac, 14, None, 28, signal='evKw', min=-40, max=80)
     else: t.bar(700, 660, 517, t.ac, 14, None, 28, signal='rpm', max='rpm', limit='redline')
     t.text(700, 562, 240, '{{L:charge}}' if E(k) else '0 rpm', color='dim', align='left'); t.text(1360, 562, 260, '{{L:power}}' if E(k) else '{{ev:rpm}}', color='dim', align='right')
@@ -732,8 +733,9 @@ def speedo(t, cx, cy, r, hub):
     t.text(cx, cy + 32, 240, '{{speed}}', 'e_num'); t.text(cx, cy + 74, 150, '{{u:speedLc}}', color='dim')
 @theme('bigmap', 'Mapa grande', 'bigmap', 'e')
 def bigmap(t, k):
-    t.face(k, (0, 0, 1920, 590), 0, nomap=(560, 100, 800, 400), mapFocus=960)
-    t.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, top=150, bottom=130, dark=[720, 20, 500, 84])
+    # 1632 wide: BMW's gear, belt and brake tiles stay on black at the ends; the phone draws the map at just this size
+    t.face(k, (144, 0, 1632, 590), 0, nomap=(560, 100, 800, 400), mapFocus=960, mapLayout=dict(name='wide', safe=[560, 120, 800, 420]))
+    t.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, top=150, bottom=130, dark=[720, 20, 500, 84], left=[146, 330], side=[1590, 1774])
     cx, cy, r = 322, 346, 226
     # recharging, 0 to 100 % of the car's own full power, eBOOST past it (ev.js angle)
     t.gauge(cx, cy, r, 130, 'powAngle', 124, -120, sweep=244, zero=-80, scales=[[-120, -80, 1, 4, 'ev'], [-80, 90, 5, 4]], color=t.ac, boostZone=[94, 124, 32],
@@ -745,7 +747,7 @@ def bigmap(t, k):
     t.text(cx, cy + 38, 240, '{{ev:rangeN}}' if E(k) else '{{gear}}', 'e_num'); t.text(cx, cy + 82, 220, '{{ev:totalS}}', 'e_val', t.ac, boostColor='eboost')
     speedo(t, 1598, cy, r, 130); edge(t); t.song(710, 14, 520, 92)
 def s_bigmap(t):
-    t.face('sport', (0, 0, 900, 590), 0, nomap=(70, 90, 560, 420), mapFocus=350)
+    t.face('sport', (0, 0, 900, 590), 0, nomap=(70, 90, 560, 420), mapFocus=350, mapLayout=dict(name='left', safe=[60, 120, 580, 420]))
     t.fx('shade', 'p_shade', 0, 0, 1920, 592, z=1, top=150, bottom=130, dark=[80, 20, 500, 84], side=[520, 860], glow=[960, 362, 250, 330], color=t.ac)
     cx, cy, r = 960, 362, 262
     t.gauge(cx, cy, r, 158, 'rpm', 'rpm', start=-124, sweep=224, scales=[[-124, 100, 'rpm', 4]], color=t.ac, needleColor=t.ac, shift=True, boostZone=[106, 146, 34])

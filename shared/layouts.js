@@ -53,10 +53,11 @@ Object.assign(TYPES, require('./pieces').TYPES);
 const CLASSES = ['ambient', 'content', 'overlay', 'alert'];
 
 class Layouts {
-    /** size: the target's [w, h] (800x480 HUD, 1920x720 cluster); widgets must fit on it. */
-    constructor(dataDir, log, size) {
+    /** size: the target's [w, h] (800x480 HUD, 1920x720 cluster); widgets must fit on it. windshield: the HUD's data. */
+    constructor(dataDir, log, size, windshield) {
         this.size = size || [800, 480];
-        this.dir = path.join(dataDir, 'layouts');
+        this.w = windshield ? 'w:' : '';                 // the HUD's own fonts and layouts (hud_data.js)
+        this.dir = path.join(dataDir, windshield ? 'layouts_hud' : 'layouts');
         this.log = log;
         this.changeListeners = [];
         this._watch();
@@ -74,10 +75,11 @@ class Layouts {
                 throw new Error('layouts/' + name + '.json is not valid JSON (' + e.message + ')');
             }
         } else {
-            raw = data.json('layouts/' + name + '.json');
+            raw = data.json('layouts/' + this.w + name + '.json');
             if (!raw || !Object.keys(raw).length) throw new Error('there is no layout "' + name + '"');
         }
         this._validate(raw, name);
+        if (this.w) raw = JSON.parse(JSON.stringify(raw), (k, v) => (k === 'font' && typeof v === 'string' ? this.w + v : k === 'fit' && Array.isArray(v) ? v.map((f) => this.w + f) : v));
         // Warn (never refuse) about widgets the driver cannot see: under the hood, under BMW's
         // gear box or belt light on the cluster, outside the windshield window on the HUD.
         const target = this.size[0] === 1920 ? 'panel' : 'hud';

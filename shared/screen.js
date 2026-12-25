@@ -1,7 +1,7 @@
 'use strict';
 /**
- * screen.js - PHEV Cluster and PHEV HUD share one screen (cluster-render shows the cluster panel and the HUD
- * under one scene, never both at once), so the two apps tell each other what they show.
+ * screen.js - on cluster-render before 0.5.1 the cluster and the HUD share one screen (one scene, never both at once), so the
+ * app's two displays tell each other what they show (as two apps did: the files still work between apps).
  *
  * Each app writes <dir>/<me>.json about every 2 s: { on, claim, at }. "on": it is drawing a theme or layout now.
  * "claim": when the driver last took the screen for it on its page (Date.now(), 0 = never since it started).
@@ -22,7 +22,7 @@ const path = require('path');
 const DIR = '/dev/shm/phev-themes';
 const BEAT_MS = 2000;
 const FRESH_MS = 7000;           // the other app's file older than this: it isn't running
-const NAMES = { cluster: 'PHEV Cluster', hud: 'PHEV HUD' };
+const NAMES = { cluster: 'The cluster theme', hud: 'The HUD' };
 
 class Screen {
     /**
@@ -35,7 +35,7 @@ class Screen {
         this.other = me === 'cluster' ? 'hud' : 'cluster';
         this.otherName = NAMES[this.other];
         this.dir = process.env.SCREEN_DIR || DIR;
-        this.memo = dataDir ? path.join(dataDir, 'screen.json') : null;
+        this.memo = dataDir ? path.join(dataDir, me === 'cluster' ? 'screen.json' : 'screen_hud.json') : null;
         this.log = log;
         this.isOn = isOn;
         this.onChange = onChange || (() => {});

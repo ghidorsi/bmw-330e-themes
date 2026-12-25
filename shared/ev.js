@@ -11,8 +11,9 @@
  *   token(tok)  the texts, below
  *
  * Battery power is read-only UDS 22 from the battery unit (SME, 0x07): pack voltage x current, as Redline and eDrive read
- * it (cauliflowermossgrape/idrive7-apps, MIT, apps/redline/electrical.js: seen working on an X5 45e). NOT CHECKED ON A
- * 330e YET. Electric range: BMW's own figure has no known signal, so it is charge x the "evRangeFull" setting.
+ * it (cauliflowermossgrape/idrive7-apps, MIT, apps/redline/electrical.js); seen working on a 2022 330e, Dec 25 2026. The
+ * battery also feeds the air conditioning and the rest of the car, so the motor's power is what is left without them: none
+ * while the car stands, and that draw, learned while standing, is taken off while it drives. Electric range: BMW's own figure has no known signal, so it is charge x the "evRangeFull" setting.
  * Full power (100 %) is the "fullPower" setting, or the most the car has given so far (<data>/power.json; it starts at
  * BMW's figure): a tuned car's real figure isn't known. eBOOST: the pedal position (standard OBD PID 5A or 49, read only)
  * at the highest it has ever been, with the electric motor pushing and the engine running. NOT CHECKED ON A CAR YET:
@@ -37,7 +38,9 @@ const PEDAL = ['5A', '49'].map((obd) => ({ obd, bytes: 1, factor: 100 / 255, min
     .concat(['F45A', 'F449'].map((did) => ({ did, bytes: 1, factor: 100 / 255, min: 0, max: 100, timeoutMs: 300 })));
 const PEDAL_MIN = 70, PEDAL_NEAR = 1.2, PEDAL_STALE_MS = 1500;    // the click: this far down, and this close to the highest seen
 const LEARN_MS = 600, LEARN_MAX = 2, SAVE_MS = 5000;              // full power: held this long; at most this many times BMW's figure
-const ASK_MS = 400, RETRY_MS = 5000, NEVER_MS = 60000, STALE_MS = 3000;
+const ASK_MS = 400, RETRY_MS = 2000, NEVER_MS = 60000, EARLY_MS = 10000, EARLY_FOR_MS = 300000, STALE_MS = 6000, VOLTS_MS = 8000;
+// what the battery gives besides the motor (air conditioning, heater, the 12 V side), kW: learned while the car stands
+const AUX_START = 0.5, AUX_MAX = 9, STILL_KMH = 1;
 const CHARGE_AFTER_MS = 3000, CHARGE_GONE_MS = 10000;
 // each family's peak power in kW (electric motor, engine, both) from BMW's press data, and the battery's usable kWh, a
 // guess for all but the X5 (BMW gives 12.0 gross; only the "full in" time while charging uses it). "carKind" setting;
@@ -65,7 +68,9 @@ class Ev {
     constructor(hud) {
         this.hud = hud;
         this.kw = null; this.kwAt = 0;          // the last reading
-        this.kwF = null;                        // smoothed, for the needle and the texts
+        this.kwF = null;                        // the motor's (or what goes into the battery), smoothed, for the needle and the texts
+        this.aux = AUX_START;                   // what else the battery feeds, kW
+        this.volts = null; this.voltsAt = 0; this.born = Date.now();
         this.need = false;                      // a shown widget uses the battery's power
         this.ask = 0; this.miss = 0;
         this.regenKwh = 0; this.t = 0;
@@ -150,17 +155,22 @@ class Ev {
     feed(kw) { this.kw = kw; this.kwAt = Date.now(); }
 
     /** A theme of its own for charging ("inCharge") needs the battery's power too: it is how the cable is noticed. */
-    _wanted() { const v = this.hud.setting('byMode') === true && this.hud.setting('inCharge'); return this.need || !!(v && v !== 'same'); }
-    due(now) { return !this.none && this._wanted() && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : NEVER_MS) : ASK_MS); }
+    _wanted() { return this.need || [this.hud].concat(this.hud.followers || []).some((h) => { const v = h.setting('byMode') === true && h.setting('inCharge'); return !!(v && v !== 'same'); }); }
+    due(now) { return !this.none && this._wanted() && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : now - this.born < EARLY_FOR_MS ? EARLY_MS : NEVER_MS) : ASK_MS); }
     /** One reading over the kit's read-only link (rd: a DidReader). */
     async read(rd) {
         this.ask = Date.now();
         // the candidate that has answered before, alone (a lost reply must not cost five time-outs); all of them until one does
         const known = this.kwAt > 0;
-        const v = known ? await rd.read(VOLTS[rd.pick.hvVolts || 0]) : await rd.value('hvVolts', VOLTS);
+        // the voltage hardly moves: one still fresh is used again, so most readings are a single question
+        let v = known && this.ask - this.voltsAt < VOLTS_MS ? this.volts : null;
+        if (v === null) {
+            v = known ? await rd.read(VOLTS[rd.pick.hvVolts || 0]) : await rd.value('hvVolts', VOLTS);
+            if (isNum(v)) { this.volts = v; this.voltsAt = this.ask; } else if (known && isNum(this.volts)) v = this.volts;
+        }
         const a = isNum(v) ? await rd.read(AMPS) : null;
         if (!isNum(v) || !isNum(a)) {
-            if (++this.miss === 4) this.hud.log.info('battery power: no answer from the battery unit (SME 0x07); asked again every ' + (known ? '5 s' : 'minute'));
+            if (++this.miss === 4) this.hud.log.info('battery power: no answer from the battery unit (SME 0x07); asked again every ' + (known ? '2 s' : 'so often'));
             return;
         }
         if (this.miss >= 4 || this.kw === null) this.hud.log.info('battery power: ' + v.toFixed(1) + ' V, ' + a.toFixed(1) + ' A');
@@ -191,12 +201,24 @@ class Ev {
         return isNum(this.kw) && Date.now() - this.kwAt < STALE_MS ? this.kw : null;
     }
 
+    /** The motor's share of the battery's power: none while standing (that is the air conditioning and the like, learned
+     *  here), the learned draw taken off while driving. What goes into a standing car's battery stays as it is. */
+    _motorOf(kw, dt) {
+        if (this._demo()) return kw;
+        const sp = this.hud.car.data().speed;
+        if (isNum(sp) && sp > STILL_KMH) return kw - this.aux > 0 || kw < 0 ? kw - this.aux : 0;
+        if (kw <= 0) return kw;
+        if (!this._engineOn() && kw <= AUX_MAX) this.aux += (kw - this.aux) * (1 - Math.exp(-dt / 2000));
+        return kw > AUX_MAX ? kw - this.aux : 0;                        // pulling away before the speed shows
+    }
+
     /** Every engine tick: smooth the power, count what braking gave back, notice the cable. */
     tick(now) {
         const kw = this._evNow(), dt = this.t ? Math.min(500, now - this.t) : 0, d = this.hud.car.data();
         this.t = now;
-        if (!isNum(kw)) this.kwF = null;
-        else this.kwF = isNum(this.kwF) ? this.kwF + (kw - this.kwF) * (1 - Math.exp(-dt / 250)) : kw;
+        const m = isNum(kw) ? this._motorOf(kw, dt) : null;
+        if (m === null) this.kwF = null;
+        else { this.kwF = isNum(this.kwF) ? this.kwF + (m - this.kwF) * (1 - Math.exp(-dt / 250)) : m; if (!m && Math.abs(this.kwF) < 0.3) this.kwF = 0; }
         if (isNum(kw) && kw < 0 && d.speed > 2 && !d.demo) this.regenKwh += -kw * dt / 3600000;
         this.boost = this._boostNow(now);
         this._learn(now);

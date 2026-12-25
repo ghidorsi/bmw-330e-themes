@@ -4,6 +4,16 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 25 2026
 
+- **PHEV Cluster + HUD 0.2.0, one app for both displays.** The HUD goes with the cluster's theme in every drive mode, or has layouts of its own (HUD, at the top left of the app's page). It updates PHEV Cluster 0.1.0 and keeps its settings. PHEV HUD is no longer an app of its own: remove it from the car.
+- **After the first drive, in a 2022 330e.** These fixes have been tested on the bench only:
+  - **Missing drawings:** gauges, bars and icons were not drawn, because they used names that cluster-render keeps for itself. The bench and `tools/shader_budget.js` now refuse those names.
+  - **Dark boxes:** the plug-in hybrid themes had tinted backgrounds, and BMW's black tiles showed on them. The backgrounds are pure black now.
+  - **Song title:** the album was shown as the title. The title is now read from the car's media player.
+  - **Album covers** are shown on the themes that have a music tile, in Música and in Vinil.
+  - **Air conditioning** counted as electric power while the car stood still. The app learns that draw and leaves it out.
+  - **Electric power** came and went. It is asked for once instead of twice, and again sooner after a lost answer.
+- **Sharper Waze map in Mapa grande and M view:** with Maps on cluster 0.18 or newer, the phone draws the map at the window's own size instead of 1088x480. Mapa grande's map is now 1632 px wide, so BMW's brake light stays on black.
+- **Dois mostradores and Música** moved in from the panel's edges.
 - **New theme, Mapa grande (Large map), for the cluster and the HUD:** the Waze map fills the panel under two round gauges with a trail of light. The power gauge has bands for charging, the electric motor and both motors. Sport puts the rev counter in the middle, with a green band at the shift point and a red one from the redline. Not run in a car yet.
 - **eBOOST:** eDrive and Mapa grande, in the cluster and the HUD, now show power in % with an eBOOST zone past 100%. It lights up with the accelerator past the click while the electric motor pushes with the engine. The apps read the accelerator's position for this, and only on plug-in hybrids. If the car doesn't answer, the zone stays off. Settings, Power on the eBOOST gauges goes back to hp or kW.
 - **Full power (100%):** the scale starts at BMW's figure and moves up when the car holds more, so it also fits a tuned car. It can be set by hand or forgotten in Settings.

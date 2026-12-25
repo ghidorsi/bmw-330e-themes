@@ -174,7 +174,7 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
 if __name__ == '__main__':
     import sys
     for app in sys.argv[1:] or sorted(FONTS):
-        out = os.path.join(APPS, app, 'hud', 'fonts')
+        out = os.path.join(APPS, 'phev_cluster', 'windshield' if app == 'phev_hud' else 'hud', 'fonts')
         os.makedirs(out, exist_ok=True)
         print(app)
         for spec in FONTS[app]:

@@ -48,7 +48,8 @@ Module._load = function (req) {
     const m = realLoad.apply(this, arguments);
     if (req === './hud' && typeof m === 'function' && !m.__bench) {
         // the status line: the engine's own (the page shows it on its Settings tab; there is no STATUS row any more)
-        const Wrapped = class extends m { constructor(ctx) { super(ctx); hud = this; this.onStatus((s) => { status = s; send({ t: 'status', s }); }); } };
+        // the first one, the cluster's, listens to the car for both displays
+        const Wrapped = class extends m { constructor(ctx, leader) { super(ctx, leader); if (leader) return; hud = this; this.onStatus((s) => { status = s; send({ t: 'status', s }); }); } };
         Wrapped.__bench = true;
         return Wrapped;
     }
@@ -84,7 +85,7 @@ function press(key, value) {
 // manual signals as raw SOME/IP values (a copy of kit/runtime/car.js SCALE; FES boost from hud.js)
 const SCALE = { rpm: [0.25, 0], speed: [0.015625, 0], accel: [0.002, -65], temp: [1, -48], torque: [0.5, -1023.5], boost: [0.01, 0] };
 const raw = (k, v) => Math.round((v - SCALE[k][1]) / SCALE[k][0]);
-let mode = 'demo', manual = {}, drive = null;
+let mode = 'demo', manual = {}, drive = null, mediaKey = '';
 // the drive mode buttons, sent once a second as the car does on change (wire numbers: 1 Sport, 4 Comfort, 7 Eco Pro)
 setInterval(() => { if (drive !== null) hu.feed('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: drive }); }, 1000);
 setInterval(() => {
@@ -111,7 +112,17 @@ setInterval(() => {
     hu.feed('de.bmw.infotainment.misc.MDrive', 'dataDisplayGearbox', { displayProgramGearbox: manual.program === 'S' ? 'S_MINUS_PROGRAMM' : manual.program === 'M' ? 'M_MINUS_PROGRAMM' : 'D_PROGRAMM' });
     // now playing (HmiMediaState, as the head unit sends it), only when the POST carries `mediaTitle`;
     // mediaElapsed / mediaTotal in seconds, sent as ms
-    if (typeof manual.mediaTitle === 'string') {
+    // mediaAlbum: as CarPlay does it, the lines are the artist and the album and the title comes from the player; mediaCover: a
+    // picture file's path, for the player's cover
+    if (typeof manual.mediaAlbum === 'string' && hud) {
+        const key = JSON.stringify([manual.mediaTitle, manual.mediaArtist, manual.mediaAlbum, manual.mediaCover]);
+        if (key !== mediaKey) {
+            mediaKey = key;
+            hud.media.hmiMeta({ sink: 'FRONT', firstLineText: manual.mediaArtist, firstLineType: 'ARTIST', secondLineText: manual.mediaAlbum, secondLineType: 'ALBUM', threeRowText: '' });
+            hud.media.item('CarPlayMedia', [[3, manual.mediaTitle], [5, manual.mediaArtist], [7, manual.mediaAlbum], [16, manual.mediaCover || '']].map((x) => ({ key: x[0], value: { stringValue: x[1] } })));
+        }
+        hud.media.hmiProgress({ sink: 'FRONT', elapsed: Math.round(num('mediaElapsed', 0) * 1000), total: Math.round(num('mediaTotal', 0) * 1000) });
+    } else if (typeof manual.mediaTitle === 'string') {
         const MS = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
         hu.feed(MS, 'playerMetadata', { sink: 'FRONT', menuEntry: 1, trackId: 7, uiType: 'TWO_LINES', firstLineText: manual.mediaTitle,
             firstLineType: 'TITLE', secondLineText: String(manual.mediaArtist || ''), secondLineType: 'ARTIST', threeRowText: '' });

@@ -4,7 +4,8 @@
  *
  *   node bench/server.js [app_id]   then open http://localhost:8078
  *
- * app_id: phev_hud (the default, the 800x480 HUD) or phev_cluster (the 1920x720 cluster).
+ * app_id: phev_cluster (the default and only one). It draws the cluster (1920x720) and the HUD (800x480): ?view=panel or ?view=hud
+ * picks which one a page shows.
  * The page draws the target the app's app.json config.target names.
  * The service's limits are modelled: 8 layers per connection (BENCH_LAYER_CAP=8; off by default), 32 across every
  * connection and 16 MiB of pixel memory with each image counted twice (both always on; see bench/README.md).
@@ -63,7 +64,7 @@ const TOTAL_ASSETS = 32, ASSETS_PER_CLIENT = 16;   // CompositorLimits assets / 
 const mib = (b) => (b / 1048576).toFixed(1) + ' MiB';
 const SOCK = path.join(os.tmpdir(), 'hud-bench-' + process.pid + '.sock');
 const ROOT = path.join(__dirname, '..');
-const APP_ID = process.argv[2] || process.env.BENCH_APP || 'phev_hud';
+const APP_ID = process.argv[2] || process.env.BENCH_APP || 'phev_cluster';
 const APP_DIR = path.join(ROOT, 'apps', APP_ID);
 if (!fs.existsSync(path.join(APP_DIR, 'app.json'))) { console.error('no app ' + APP_ID + ' under apps/'); process.exit(2); }
 const DATA_DIR = path.join(__dirname, '.data', APP_ID);   // the app's data/ on the bench (settings.json, layouts/)
@@ -249,7 +250,7 @@ const renderServer = net.createServer((sock) => {
             st.app = m.app || '?';
             if (m.proto !== 1) bad('hello proto ' + m.proto + ', service speaks 1');
             log('info', 'renderer: hello from ' + st.app + ' (proto ' + m.proto + ')');
-            writeEv(sock, Object.assign({ ev: 'hello', backend: 'bench', targets: Object.keys(TARGETS).join(',') }, HOST_LAYERS ? { host_layers: 1 } : {}));
+            writeEv(sock, Object.assign({ ev: 'hello', backend: 'bench', targets: Object.keys(TARGETS).join(',') }, HOST_LAYERS ? { host_layers: 1, host_layout: 1 } : {}));
             return;
         }
         if (!st.hello) return bad(m.op + ' before hello');
@@ -293,6 +294,8 @@ const renderServer = net.createServer((sock) => {
                     nl.image = Buffer.alloc(m.iw * m.ih * 4);
                 } else if (m.kind === 'effect') {
                     if (!m.fs) return refuse('layer', m.ref, 'effect without fs');
+                    // the car takes such a layer and draws nothing
+                    if (shaderBudget.reserved(m.fs)) return refuse('layer', m.ref, 'the shader declares ' + shaderBudget.reserved(m.fs) + ', a name cluster-render fills in itself');
                     nl.fs = m.fs; nl.time = !!m.time; nl.binds = {};
                     try {
                         const b = shaderBudget.layer(m.fs, nl.w, nl.h, m.target);
@@ -389,6 +392,14 @@ const renderServer = net.createServer((sock) => {
                 const [tw, th] = TARGETS[m.into], [mw, mh] = TARGETS.map;
                 if (m.x < 0 || m.y < 0 || m.x + m.w > tw || m.y + m.h > th) return fail('the rect is not inside ' + m.into);
                 if (m.src_w !== undefined && (m.src_x < 0 || m.src_y < 0 || m.src_x + m.src_w > mw || m.src_y + m.src_h > mh)) return fail('the part is not inside map');
+                if (m.layout !== undefined) {
+                    // Maps on cluster reads the app's cluster-map-layouts.json: the picture has the layout's size, all of it in the rect
+                    let l = null;
+                    try { l = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'cluster-map-layouts.json'), 'utf8')).layouts.find((x) => APP_ID + '/' + x.name === m.layout); } catch (e) { /* none */ }
+                    if (!l) return fail('map layout ' + m.layout + ' is not declared in cluster-map-layouts.json');
+                    if (l.w !== m.w || l.h !== m.h) return fail('map layout ' + m.layout + ' is ' + l.w + 'x' + l.h + ', the rect ' + m.w + 'x' + m.h);
+                    log('info', 'renderer: the map is drawn for ' + m.layout + ', ' + l.w + 'x' + l.h);
+                }
                 if (mapHost && mapHost.conn !== conn) log('warn', 'renderer: a second app hosts map; the bench keeps only the newest');
                 const prev = mapHost && mapHost.conn === conn && mapHost.state === 'live';
                 mapHost = { conn, sock, app: st.app, m, state: null, reason: null };

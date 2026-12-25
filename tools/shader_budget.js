@@ -58,6 +58,11 @@
 const READS_GOOD = 32, READS_CRASH = 38;
 const TOKENS_GOOD = 8748, TOKENS_THEIRS = 8724;   // ours holds (G01), theirs crashed (see the header)
 const PANEL = 1920 * 720;
+// names cluster-render itself fills in (matrices, and its own compositor's): a shader of ours that declares one of them as
+// something else draws nothing in the car (graph_ramses19.cpp; seen on a 330e, Dec 25 2026: every "uniform vec4 u_v" was gone)
+const RESERVED = /\buniform\s+(?:(?:low|medium|high)p\s+)?\w+\s+(u_(?:mvp|mv|m|v|p|normal|opacity|image))\b/;
+/** The reserved name a shader declares, or null. */
+function reserved(src) { const m = String(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').match(RESERVED); return m ? m[1] : null; }
 const HUD_UNIFORMS = 20;     // the HUD rule (see the header)
 const NAME_COL = 10;
 
@@ -204,7 +209,7 @@ function compile(src) {
     return { ok: run.status === 0, errors };
 }
 
-module.exports = { measure, layer, compile, uniformVectors, READS_GOOD, READS_CRASH, TOKENS_GOOD, HUD_UNIFORMS };
+module.exports = { reserved, measure, layer, compile, uniformVectors, READS_GOOD, READS_CRASH, TOKENS_GOOD, HUD_UNIFORMS };
 
 if (require.main === module) {
     // every effect layer of every built-in layout, at its real size (layouts are plain JSON)
@@ -214,8 +219,8 @@ if (require.main === module) {
     let worst = 'ok';
     const compiled = {}, used = {};
     let compiler = true;
-    fs.readdirSync(root).forEach((app) => {
-        const dir = path.join(root, app, 'hud', 'layouts');
+    [['cluster', 'hud'], ['hud', 'windshield']].forEach(([app, folder]) => {
+        const dir = path.join(root, 'phev_cluster', folder, 'layouts');
         if (!fs.existsSync(dir)) return;
         fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().forEach((f) => {
             let lay;
@@ -229,11 +234,12 @@ if (require.main === module) {
                     else compiled[w.type] = b;
                 }
                 const b = compiled[w.type], broken = b && !b.ok;
-                const r = layer(src, w.w, w.h, app === 'phev_hud' ? 'hud' : 'panel');
-                (used[w.type] = used[w.type] || new Set()).add(app === 'phev_hud' ? 'hud' : 'cluster');
+                if (reserved(src)) { worst = 'crash'; console.log('X ' + app + '/' + f.replace('.json', '') + ' ' + w.type + ': "' + reserved(src) + '" is a name cluster-render fills in itself: nothing would be drawn in the car'); }
+                const r = layer(src, w.w, w.h, app === 'hud' ? 'hud' : 'panel');
+                (used[w.type] = used[w.type] || new Set()).add(app === 'hud' ? 'hud' : 'cluster');
                 if (broken || r.level === 'crash') worst = 'crash';
                 if (r.level === 'ok' && !broken && !process.argv.includes('--all')) return;
-                console.log((broken || r.level === 'crash' ? 'X ' : r.level === 'warn' ? '! ' : '  ') + (app.replace('phev_hud', 'hud').replace('phev_cluster', 'cluster') + '/' + f.replace('.json', '') + ' ' + w.id + ' (' + w.type + ' ' + w.w + 'x' + w.h + ')').padEnd(44) + r.text + (broken ? ', does not compile' : ''));
+                console.log((broken || r.level === 'crash' ? 'X ' : r.level === 'warn' ? '! ' : '  ') + (app + '/' + f.replace('.json', '') + ' ' + w.id + ' (' + w.type + ' ' + w.w + 'x' + w.h + ')').padEnd(44) + r.text + (broken ? ', does not compile' : ''));
                 if (broken) console.log(b.errors.replace(/^/gm, '      '));
             });
         });

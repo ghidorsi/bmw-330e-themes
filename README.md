@@ -1,10 +1,10 @@
-<h1 align="center">PHEV Cluster and PHEV HUD</h1>
+<h1 align="center">PHEV Cluster + HUD</h1>
 
 <p align="center">Instrument cluster and head-up display themes for BMWs with iDrive 7 (MGU), made first of all for the eDrive plug-in hybrids.<br>Built on <a href="https://github.com/bimmer-lab/apps">bimmer-lab/apps</a>.</p>
 
 <p align="center"><img src="docs/images/phev-modes-horizon.png" width="900" alt="The Horizonte theme in Electric, Hybrid, Sport and Charging"></p>
 
-> **Not run in a car yet.** Everything here has only been tested on the Mac test bench. The pictures are from the bench, with made-up values.
+> **First drive done, fixes not yet.** Version 0.1.0 ran in a 2022 330e and showed several faults: missing drawings, dark boxes, the album in place of the song's title, and air conditioning counted as the electric motor. Version 0.2.0 fixes them on the test bench only. The pictures are from the bench, with made-up values.
 
 ## Which cars
 
@@ -13,14 +13,15 @@
 | **330e, 530e, X3 30e, 545e, 745e, X5 45e** | Everything below. Pick your car in **Settings, Car**, so the power gauges use the right scale. |
 | **Other BMWs with iDrive 7** | Pick **Not a hybrid**. The hybrid themes work with the engine alone, and electric readings show `--`. The themes from the original project, such as GT3, M, Sport and Dyno, don't need a battery and suit these cars better. |
 
-The project started with a 2022 330e. The electric readings may differ from one model to another, and none has been confirmed with these apps yet.
+The project started with a 2022 330e. The battery's power reading has answered on that car. It may differ on other models.
 
 ## What is in it
 
+- **One app for both displays.** The HUD goes with the cluster's theme, in every drive mode, unless you give it a layout of its own.
 - **22 cluster themes for a plug-in hybrid**, each with its own Electric, Hybrid, Sport and Charging screens. They change with the car's drive mode, and when you plug in.
 - **19 matching HUD layouts.** The four tile themes share one.
 - **Both motors:** electric and petrol power, total power, battery charge, electric range and recovered energy.
-- **The song's title and artist** on nearly every theme and on every HUD layout.
+- **The song's title and artist** on nearly every theme and every hybrid HUD layout, with the album cover on most cluster themes.
 - **Tiles you can change:** in the tile themes, you pick what each tile shows, separately for each mode.
 - **Waze map window** in most themes, in some or all modes. While there is no map, it shows where the power is going.
 - **Portuguese, English and Spanish.** Portuguese is the default. Theme names in the menus are in Portuguese.
@@ -39,7 +40,7 @@ The Waze map fills the panel, with the power and speed gauges over it. In Sport 
 
 <p align="center"><img src="docs/images/phev-bigmap.png" width="900" alt="The Large map theme in Electric, eBOOST, Sport and Charging, over a drawn map"></p>
 
-The map in these pictures is a stand-in. Waze's own picture is smaller than the panel, so it is enlarged up to 1.8 times. How sharp it looks has not been checked on a car.
+The map in these pictures is a stand-in. With Maps on cluster 0.18 or newer, this theme asks the phone for a 1632x590 map, or 900x590 in Sport, so nothing is enlarged. Connect the phone again after installing, because it only learns the new sizes when it connects. Older versions enlarge one 1088x480 picture, which looks soft. The sharper map has not been checked on a car yet.
 
 ## All the other themes
 
@@ -77,7 +78,7 @@ The road and the car are drawings. Nothing around the car is measured, so no dri
 
 ## Drive modes
 
-Each mode can have its own theme on the cluster, and its own layout on the HUD. You set them in the two apps separately.
+Each mode can have its own theme on the cluster. The HUD follows it. To choose the HUD's layouts yourself, tap **HUD** at the top left of the app's page and pick one. **Same theme as the cluster** goes back to following.
 
 On a plug-in hybrid:
 
@@ -111,32 +112,29 @@ Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear 
 
 ## What still needs a car
 
-- **Electric power (kW)** has not been confirmed with these apps on any car. The method has been seen working on an X5 45e, in the Redline app. If the car doesn't answer, the reading shows `--`, and so does total power.
+- **Electric power (kW)** answered on a 2022 330e, but came and went while two apps asked for it. One app asks now. Because the battery also feeds the air conditioning, the app learns that draw while the car stands and leaves it out. If the car doesn't answer, the reading shows `--`, and so does total power.
+- **The song's title and the cover.** CarPlay's own two lines are the artist and the album, so the app now reads the title and the cover from the car's media player. Neither has been seen on a car yet. Without a cover, a music note is shown.
 - **eBOOST** needs the accelerator's position and the battery's power. If either one doesn't answer, the zone never lights up. Neither has been confirmed on a car with these apps.
 - **Electric range** is an estimate: the battery charge times the "electric range when full" setting (40 km by default). Set it to your car's own range.
 - **Tyre pressure and temperature** have not been checked on a plug-in hybrid.
 - **Charging** is noticed from the battery's power, so it needs the reading above. Whether the screens stay on while the car charges is also unknown.
 - **Turn arrows on the HUD** come from BMW's own navigation, not from Waze.
-- **Album covers** are not available. A music note is shown instead.
 
 ## Install
 
 You need an iDrive 7 (MGU) head unit with the community MGU Store.
 
-1. Install **cluster-render** first, from the `robertnisipeanu/idrive-apps` Store source. The apps draw through it. Use version 0.8.2 or newer for the Waze map window.
+1. Install **cluster-render** first, from the `robertnisipeanu/idrive-apps` Store source. The apps draw through it. Use version 0.10.0 or newer for the sharp Waze map (0.8.2 is enough for the map window).
 2. In the Store, go to **Settings, Add source** and enter **`ghidorsi/bmw-330e-themes`**.
-3. Install **PHEV Cluster** and **PHEV HUD** from this source. They have their own app ids, so they install next to bimmer-lab's Cluster Themes and HUD Widgets. Only let one cluster app and one HUD app draw at a time: pick **Off** in the others.
-4. For Waze on the cluster, also install robertnisipeanu's **Maps on cluster**.
-5. Open each app from the center screen's apps menu. Tap a drive mode, then tap the theme you want for it (see [Drive modes](#drive-modes)).
+3. Install **PHEV Cluster + HUD**. If you had version 0.1.0, it updates PHEV Cluster and keeps its settings. **Remove the old PHEV HUD app**, which is now part of this one. It has its own app id, so it installs next to bimmer-lab's Cluster Themes and HUD Widgets: pick **Off** in those.
+4. For Waze on the cluster, also install robertnisipeanu's **Maps on cluster**, 0.18 or newer.
+5. Open the app from the center screen's apps menu. Tap a drive mode, then tap the theme you want for it (see [Drive modes](#drive-modes)).
 6. Set your car, language, "electric range when full" and time zone in **Settings**.
-
-Installing from this source has not been tried yet.
 
 ## Try it on a Mac
 
 ```sh
-node bench/server.js phev_cluster    # the cluster; open http://localhost:8078
-node bench/server.js                   # the HUD
+node bench/server.js    # the cluster: http://localhost:8078, the HUD: http://localhost:8078/?view=hud
 ```
 
 See [docs/DEVELOPING.md](docs/DEVELOPING.md) for how the project works.
@@ -146,12 +144,13 @@ See [docs/DEVELOPING.md](docs/DEVELOPING.md) for how the project works.
 | Cluster layouts | `tools/gen_themes.py` | `python3 tools/gen_themes.py` |
 | HUD layouts | `tools/gen_themes_hud.py` | `python3 tools/gen_themes_hud.py` |
 | The eDrive theme | `tools/gen_e330.py`, `tools/gen_e330_hud.py` | the same file, with `python3` |
+| Map window sizes | "mapLayout" in the layouts | `node tools/map_layouts.js` |
 | Colours | `shared/phev_themes.js` | |
 | Gauges | `shared/pieces.js` | |
 | Words | `shared/lang.js` | |
 | Hybrid readings and each car's power | `shared/ev.js` | |
 
-More about each app: [PHEV Cluster](apps/phev_cluster/README.md) and [PHEV HUD](apps/phev_hud/README.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
+More about the app: [the cluster](apps/phev_cluster/README.md) and [the HUD](apps/phev_cluster/HUD.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Use at your own risk
 
@@ -167,9 +166,10 @@ These are unofficial hobby apps. They are not made, approved or supported by BMW
 
 - [bimmer-lab/apps](https://github.com/bimmer-lab/apps): the project this one is forked from, including the drawing engine, the test bench and the original themes.
 - [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps): the MGU App Kit (MIT) the apps are built on, and the Redline app that the shift scoring and the hybrid battery's power reading (`shared/ev.js`) come from (Redline's HUD by [@biscotit](https://github.com/biscotit)).
-- [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps): cluster-render, which draws on the HUD and the cluster, and Maps on cluster.
+- [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps): cluster-render, which draws on the HUD and the cluster, and Maps on cluster, with the map sizes an app can ask for.
+- [Hyperionism/idrive7-cockpit-plus](https://github.com/Hyperionism/idrive7-cockpit-plus) (GPL-3.0): how the car names a song's title and cover. No code was taken.
 - Typefaces: Barlow, Michroma, Orbitron, Outfit and DSEG (SIL Open Font License).
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Third-party parts are listed in each app's `NOTICE`.
+MIT, see [LICENSE](LICENSE). Third-party parts are listed in the app's `NOTICE`.

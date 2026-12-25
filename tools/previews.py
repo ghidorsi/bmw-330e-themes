@@ -8,7 +8,7 @@ zlib-deflated RGBA rows (opaque). The build packs hud/ into hud.pack; previews.j
 
     # the app's bench must be running (node bench/server.js <app>, BENCH_PORT=...)
     uv run -q --with pillow python -I tools/previews.py phev_cluster 8078
-    ... phev_hud 8079
+    (the cluster only; the HUD's: tools/previews_chrome.js hud)
 
 The bench's settings are put back afterwards. The raw shots are kept in ../design/previews-src/<app>/.
 """

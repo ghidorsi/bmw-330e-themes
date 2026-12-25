@@ -1,13 +1,12 @@
 # Bench
 
-Run an app that draws through cluster-render on the Mac and watch its display in a browser: the 800x480 HUD (PHEV HUD) or the 1920x720 instrument cluster (PHEV Cluster). No car needed.
+Run an app that draws through cluster-render on the Mac and watch its display in a browser: the 1920x720 instrument cluster or the 800x480 HUD. No car needed.
 
 ```sh
-node bench/server.js                   # PHEV HUD, then open http://localhost:8078
-node bench/server.js phev_cluster    # PHEV Cluster
+node bench/server.js                   # then open http://localhost:8078 (the HUD: /?view=hud)
 ```
 
-The page draws whichever target the app's `app.json` `config.target` names. One app at a time; set `BENCH_PORT` to run a second bench next to the first.
+The page draws the cluster; `?view=hud` draws the HUD of the same running app. set `BENCH_PORT` to run a second bench next to the first.
 
 - `server.js` builds the app with the kit (`kit/tools/build.py`, the same build the Store runs on the car) into `dist/`, then runs it.
 - It also stands in for `cluster-render`. It listens on a Unix socket, speaks protocol v1 (the same framing and ops as `cluster_render_client.js`), and streams every layer to the page. Protocol mistakes such as bad sizes, unknown refs, layers running off the target or `exclusive` layers show up in the log as warnings or errors.

@@ -183,7 +183,7 @@ function frameAt(ms, P, warnOil) {
  */
 function tagWidget(target, shown, cost) {
     const panel = target === 'panel';
-    const fonts = panel ? ['head', 'unit', 'b_unit', 'label', 'mid'] : ['label', 'small', 'mid', 'head', 'unit'];
+    const fonts = panel ? ['head', 'unit', 'b_unit', 'label', 'mid'] : ['w:label', 'w:small', 'w:mid'];
     let font = null;
     for (let i = 0; i < fonts.length && !font; i++) {
         try {

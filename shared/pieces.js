@@ -38,6 +38,24 @@ float note(vec2 n) {
     float b = n.y - (-23.0 - (n.x + 9.0) * 6.0 / 32.0);
     return min(m, max(max(-9.0 - n.x, n.x - 28.0), max(-b, b - 11.0)));
 }`;
+// "eBOOST" as strokes: signed distance, the capitals 1 high, p from the word's middle (x right, y down)
+const WORD = `
+float wbox(vec2 p, vec2 h, float r) { vec2 k = abs(p) - h + r; return abs(length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - r); }
+float eboost(vec2 p) {
+    float e = wbox(p - vec2(-1.62, 0.14), vec2(0.19, 0.28), 0.17);
+    e = max(e, 0.075 - max(-1.6 - p.x, abs(p.y - 0.25) - 0.03));
+    e = min(e, max(abs(p.y - 0.13), abs(p.x + 1.62) - 0.19));
+    vec2 b = p - vec2(-0.98, 0.0);
+    e = min(e, min(wbox(b - vec2(0.0, -0.21), vec2(0.21, 0.21), 0.1), wbox(b - vec2(0.0, 0.21), vec2(0.21, 0.21), 0.1)));
+    e = min(e, max(abs(b.x + 0.21), abs(b.y) - 0.42));
+    e = min(e, wbox(vec2(abs(p.x - 0.02) - 0.32, p.y), vec2(0.21, 0.42), 0.18));
+    vec2 s = p - vec2(1.0, 0.0);
+    s *= s.y > 0.0 ? 1.0 : -1.0;                                             // the S is the same upside down
+    float S = max(wbox(s - vec2(0.0, 0.21), vec2(0.2, 0.21), 0.17), 0.075 - max(s.x + 0.02, abs(s.y - 0.16) - 0.06));
+    e = min(e, S);
+    vec2 t = p - vec2(1.6, 0.0);
+    return min(e, min(max(abs(t.y + 0.42), abs(t.x) - 0.25), max(abs(t.x), abs(t.y) - 0.42))) - 0.075;
+}`;
 const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -388,6 +406,8 @@ P.p_gauge = {
 uniform vec4 u_geo; uniform vec4 u_a; uniform vec2 u_on; uniform vec4 u_s0; uniform vec4 u_s1; uniform vec4 u_s2;
 uniform vec4 u_z0; uniform vec4 u_z1; uniform vec4 u_z2; uniform vec3 u_c0; uniform vec3 u_c1; uniform vec3 u_c2;
 uniform vec3 u_lit; uniform vec3 u_nd; uniform vec3 u_tick; uniform vec3 u_bg;
+uniform vec4 u_bz; uniform vec3 u_eb;                                         // eBOOST: from, to, width, 0 none / 1 off / 2 on
+${WORD}
 void ticks(float a, float r, vec4 s, inout vec4 o) {
     if (s.z < 0.5 || a < s.x - 1.0 || a > s.y + 1.0) return;
     float k = radians(1.0) * r, e = u_geo.z * 0.004, M = (s.y - s.x) / s.z, m = M / s.w, b = a - s.x, w = u_geo.z / 236.0;
@@ -412,6 +432,12 @@ void paint(vec2 p, inout vec4 o) {
         over(o, u_lit, cov(side) * cov(in0 - r) * cov(r - in1) * (0.05 + 0.62 * t * t));
     }
     zone(a, r, u_z0, u_c0, o); zone(a, r, u_z1, u_c1, o); zone(a, r, u_z2, u_c2, o);
+    if (u_bz.w > 0.5) {
+        float m = R - 8.0 * k - u_bz.z * 0.5, e = max(max(u_bz.x - a, a - u_bz.y) * radians(1.0) * r, abs(r - m) - u_bz.z * 0.5), on = u_bz.w - 1.0;
+        over(o, u_eb, on * 0.5 * exp(-max(e, 0.0) / (8.0 * max(k, 0.5))) * step(0.0, e));
+        over(o, mix(u_eb * 0.3, u_eb, on), cov(e));
+        if (R > 150.0) over(o, mix(vec3(0.55, 0.78, 0.87), vec3(0.01, 0.12, 0.17), on), cov(eboost(vec2(((u_bz.x + u_bz.y) * 0.5 - a) * radians(1.0) * m, r - m) / (u_bz.z * 0.55)) * u_bz.z * 0.55) * cov(e));
+    }
     ticks(a, r, u_s0, o); ticks(a, r, u_s1, o); ticks(a, r, u_s2, o);
     if (u_on.x > 0.5) {
         float n = radians(v), y = dot(d, vec2(sin(n), -cos(n))), x = abs(dot(d, vec2(cos(n), sin(n)))), far = max(in0 - y, y - R + 9.0 * k);
@@ -424,12 +450,12 @@ void paint(vec2 p, inout vec4 o) {
     }
 }`),
     create(w, h) {
-        const s = (w.scales || []).filter((q) => !(h.ev.none && q[4] === 'ev')), z = (w.zones || []).map((q) => [q[0], q[1], w.zoneW || 9, h.ev.none && q[3] ? 0 : 1, q[2]]), end = w.start + w.sweep;
+        const s = (w.scales || []).filter((q) => !(h.ev.none && q[4] === 'ev')), edge = (v, d) => (v === 'ev' ? h.ev.raw('evEnd') + d : v), z = (w.zones || []).map((q) => [edge(q[0], 1), edge(q[1], -1), w.zoneW || 9, h.ev.none && q[3] ? 0 : 1, q[2]]), end = w.start + w.sweep;
         if (w.shift) {
             const at = (rpm) => w.start + w.sweep * clamp(rpm / h._barMax(), 0, 1), red = h.setting('redline'), sp = Math.min(red, h._shift().rpm);
             z.push([at(sp - 400), at(sp), w.zoneW || 20, 1, 'go'], [at(red), end, w.zoneW || 20, 1, 'hot']);
         }
-        const u = { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.hub], u_nd: rgb(col(h, w, 'needleColor', 'fg')), u_tick: rgb(col(h, w, 'tick', 'fg')), u_bg: rgb(h.pieceColor('plate')) };
+        const u = { u_eb: rgb(h.pieceColor('eboost')), u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.hub], u_nd: rgb(col(h, w, 'needleColor', 'fg')), u_tick: rgb(col(h, w, 'tick', 'fg')), u_bg: rgb(h.pieceColor('plate')) };
         for (let i = 0; i < 3; i++) {
             const c = s[i] && s[i][2] === 'rpm' ? [s[i][0], s[i][1], Math.round(h._barMax() / 1000), s[i][3]] : s[i];
             u['u_s' + i] = c ? c.slice(0, 4) : [0, 0, 0, 1];
@@ -439,7 +465,8 @@ void paint(vec2 p, inout vec4 o) {
     },
     values(w, h) {
         const v = frac(h, w), on = v === null ? 0 : 1, zero = w.zero === undefined ? w.start : w.zero, a = on ? q(w.start + w.sweep * v, 4) : zero;
-        return { u_lit: rgb(a < zero ? h.pieceColor('charge') : col(h, w, 'color', 'accent')), u_a: [w.start, w.start + w.sweep, zero, a], u_on: [on, w.plate === false ? 0 : 1] };
+        return { u_lit: rgb(a < zero ? h.pieceColor('charge') : col(h, w, 'color', 'accent')), u_bz: w.boostZone && !h.ev.none ? [w.boostZone[0], w.boostZone[1], h.ev.boost ? w.boostZone[2] : w.boostZone[3] || w.boostZone[2], h.ev.boost ? 2 : 1] : [0, 0, 0, 0],
+            u_a: [w.start, w.start + w.sweep, zero, a], u_on: [on, w.plate === false ? 0 : 1] };
     },
 };
 
@@ -458,6 +485,139 @@ void paint(vec2 p, inout vec4 o) {
     values(w, h) { const r = h._raw('rpm'); return { u_p: [w.glow ? q(0.14 + 0.34 * clamp((isNum(r) ? r : 0) / h._barMax(), 0, 1), 40) : 0] }; },
 };
 
+// a real instrument: chrome ring, matt face, a long needle from the hub, a small gauge at the foot ("inset")
+P.p_classic = {
+    fs: fs(`
+uniform vec3 u_geo; uniform vec4 u_ang; uniform vec3 u_n; uniform vec4 u_arc; uniform vec3 u_ac; uniform vec3 u_face;
+uniform vec3 u_ink; uniform vec3 u_nd; uniform vec3 u_red; uniform vec2 u_in; uniform vec3 u_ic;
+float hand(vec2 d, float n, float R) {
+    float y = dot(d, vec2(sin(n), -cos(n))), x = abs(dot(d, vec2(cos(n), sin(n)))), t = clamp(y / (0.8 * R), 0.0, 1.0);
+    return max(x - R * mix(0.021, 0.0075, t), max(-0.22 * R - y, y - 0.8 * R));
+}
+void paint(vec2 p, inout vec4 o) {
+    vec2 d = p - u_geo.xy;
+    float r = length(d), R = u_geo.z, k = R / 286.0, a = degrees(atan(d.x, -d.y)), px = radians(1.0) * r, f = clamp(1.0 - (r - R) / (R * 0.2), 0.0, 1.0);
+    if (f <= 0.0) return;
+    o = vec4(0.0, 0.0, 0.0, 0.92 * f * f);
+    float t = dot(d, vec2(0.447, 0.894)) / R;
+    vec3 ch = mix(vec3(0.95, 0.93, 0.90), vec3(0.23, 0.21, 0.19), smoothstep(-1.0, 0.05, t)) + 0.42 * smoothstep(0.1, 0.6, t) * (1.0 - 0.6 * smoothstep(0.6, 1.0, t));
+    over(o, ch, cov(r - R));
+    over(o, vec3(0.03, 0.025, 0.02), cov(r - R + 9.0 * k));
+    over(o, u_face * mix(1.0, u_face.r > 0.5 ? 0.88 : 0.62, clamp(length(d + vec2(0.0, 0.3 * R)) / (1.25 * R), 0.0, 1.0)), cov(r - R + 13.0 * k));
+    float R1 = R - 20.0 * k, b = a - u_ang.x, sw = u_ang.y;
+    b = b < -90.0 ? b + 360.0 : b;
+    over(o, u_red, cov(abs(r - R1 + 9.0 * k) - 9.0 * k) * cov(max(u_n.z * sw - b, b - sw) * px));
+    over(o, u_ac, u_arc.w * cov(abs(r - R1 + 4.0 * k) - u_arc.z * k) * cov(max(u_arc.x - a, a - u_arc.y) * px));
+    float M = sw / u_n.x, m = M / u_n.y, am = abs(b - floor(b / M + 0.5) * M) * px, an = abs(b - floor(b / m + 0.5) * m) * px, q = R1 - r;
+    over(o, u_ink, step(-0.6, b) * step(b, sw + 0.6) * cov(-q) * max(cov(am - 0.011 * R) * cov(q - 0.115 * R), cov(an - 0.0048 * R) * cov(q - 0.06 * R) * 0.85));
+    if (u_in.x > -1.5) {
+        vec2 e = d - vec2(0.0, 0.33 * R);
+        float re = length(e), Q = 0.42 * R, ea = degrees(atan(-e.x, e.y)), g = abs(ea - floor(ea / 26.0 + 0.5) * 26.0) * radians(1.0) * re, big = step(abs(ea - floor(ea / 52.0 + 0.5) * 52.0), 3.0);
+        float in0 = step(abs(ea), 53.0);
+        over(o, u_ink, in0 * max(cov(abs(re - Q) - 1.5 * k) * step(abs(ea), 52.0), cov(g - 1.6 * k) * cov(Q - re) * cov(re - Q - mix(8.0, 15.0, big) * k)));
+        if (u_in.x > -0.5) { float n = radians(180.0 + 52.0 - 104.0 * u_in.x), y = dot(e, vec2(sin(n), -cos(n))), x = abs(dot(e, vec2(cos(n), sin(n)))); over(o, u_ic, cov(max(x - 3.0 * k, max(0.34 * Q - y, y - Q + 6.0 * k)))); }
+    }
+    if (u_ang.w > 0.5) {
+        float n = radians(u_ang.x + sw * u_ang.z);
+        over(o, vec3(0.0), 0.45 * clamp(0.5 - hand(d - vec2(5.0, 8.0) * k, n, R) / (9.0 * k), 0.0, 1.0) * cov(r - R1));
+        over(o, u_nd, cov(hand(d, n, R)));
+    }
+    float hb = u_in.y * R;
+    over(o, mix(vec3(0.35, 0.32, 0.29), vec3(0.05, 0.043, 0.035), clamp(length(d + vec2(0.03, 0.05) * R) / hb, 0.0, 1.0)), cov(r - hb));
+}`),
+    create(w, h) {
+        const m = range(h, w), g = w.arc;
+        return { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r], u_n: [w.major, w.minor || 1, w.red ? h.setting('redline') / m[1] : 2],
+            u_arc: g ? [g[0], g[1], g[2], w.arcSignal ? 0 : 1] : [0, 0, 0, 0], u_ac: rgb(col(h, w, 'arcColor', 'charge')), u_face: rgb(col(h, w, 'face', 'dialFace')), u_ink: rgb(col(h, w, 'ink', 'fg')),
+            u_nd: rgb(col(h, w, 'needleColor', 'accent')), u_red: rgb(h.pieceColor('dialRed')), u_ic: rgb(col(h, w, 'insetColor', 'accent')) };
+    },
+    values(w, h) {
+        const v = frac(h, w), n = w.inset ? frac(h, w.inset) : null;
+        const u = { u_ang: [w.start, w.sweep, v === null ? 0 : q(v, 1440), v === null ? 0 : 1], u_in: [!w.inset ? -2 : n === null ? -1 : q(n, 200), w.cap || 0.12] };
+        if (w.arc && w.arcSignal) { const s = frac(h, { signal: w.arcSignal, max: w.max }); u.u_arc = [w.arc[0], w.arc[0] + (w.arc[1] - w.arc[0]) * (s === null ? 0 : q(s, 400)), w.arc[2], s === null ? 0 : 1]; }
+        return u;
+    },
+};
+
+/** Moving light: a phase 0..1 per name, at `speed` rounds a second. */
+const roll = (x, k, now, speed) => { const r = x.roll || (x.roll = {}), p = r[k] || (r[k] = { t: 0, v: 0 }); const dt = p.t ? Math.min(200, now - p.t) : 0; p.t = now; p.v = ((p.v + speed * dt / 1000) % 1 + 1) % 1; return q(p.v, 60); };
+const BAND = `
+void band(vec2 p, vec4 l, vec4 b, vec3 c, float ph, float dir, inout vec4 o) {   // l: x0 x1 fade k; b: y0 y1 width0 width1
+    float t = (p.x - l.x) / (l.y - l.x);
+    if (t < 0.0 || t > 1.0) return;
+    float yc = mix(b.x, b.y, t * t * (3.0 - 2.0 * t)), sl = (b.y - b.x) * 6.0 * t * (1.0 - t) / (l.y - l.x), w = mix(b.z, b.w, t) * 0.5;
+    float d = (p.y - yc) / sqrt(1.0 + sl * sl), end = l.z < 1.0 ? 1.0 - smoothstep(l.z, 1.0, t) : 1.0;
+    if (b.w < 1.0) { over(o, u_line, cov(abs(d) - 2.0 * l.w) * step(fract((p.x - l.x) / (18.0 * l.w)), 0.22) * step(t, 0.75)); return; }
+    float a = cov(abs(d) - w), n = max(2.0, floor(b.w / (13.0 * l.w))), y = (d / w * 0.5 + 0.5) * n, i = floor(y);
+    over(o, c, a * end * mix(0.38, 0.95, dir > 0.0 ? t : 1.0 - t));
+    float dash = step(fract((p.x - l.x) / ((104.0 + 11.0 * i) * l.w) + i * 0.37 - ph), 0.43);
+    over(o, vec3(1.0), 0.34 * a * end * dash * cov((abs(y - i - 0.5) * 2.0 * w / n) - 1.25 * max(l.w, 0.7)));
+}`;
+// each motor's power as a band as wide as it is strong, both ending at the total
+P.p_stream = {
+    fs: fs(`
+uniform vec4 u_l; uniform vec4 u_e; uniform vec4 u_i; uniform vec4 u_v; uniform vec4 u_ic; uniform vec3 u_ce; uniform vec3 u_ci; uniform vec3 u_line; uniform vec3 u_fg;
+${BAND}
+void paint(vec2 p, inout vec4 o) {
+    band(p, u_l, u_e, u_ce, u_v.x, u_v.w, o); band(p, u_l, u_i, u_ci, u_v.y, 1.0, o);
+    float s = u_ic.z;
+    vec2 b = p - vec2(u_ic.x, u_e.x);
+    over(o, u_fg, cov(abs(box(b, vec2(0.0), vec2(0.38, 0.55) * s, 0.1 * s)) - 0.03 * s) + cov(box(b, vec2(0.0, -0.61) * s, vec2(0.18, 0.05) * s, 0.03 * s)));
+    over(o, u_ce, cov(max(box(b, vec2(0.0), vec2(0.29, 0.46) * s, 0.03 * s), (0.46 - 0.92 * u_v.z) * s - b.y)));
+    vec2 g = (p - vec2(u_ic.x, u_i.x)) / (1.1 * s);
+    float en = min(box(g, vec2(-0.05, 0.06), vec2(0.4, 0.31), 0.06), min(box(g, vec2(-0.04, -0.32), vec2(0.21, 0.13), 0.05), box(g, vec2(0.4, 0.07), vec2(0.1, 0.15), 0.04)));
+    over(o, mix(u_line, u_ci, u_ic.w), cov(en * 1.1 * s));
+}`),
+    create(w, h) { return { u_line: rgb(h.pieceColor('line')), u_fg: rgb(h.pieceColor('fg')), u_ci: rgb(h.pieceColor('gas')) }; },
+    values(w, h, now, x) {
+        // geo: icons' x, band from x, to x, battery y, engine y, total y (panel px); k: size
+        const s = POWER(h), g = w.geo, k = w.k || 1, i = h._raw('iceKw'), wide = (kw) => (kw > 0.7 ? k * (12 + 130 * (1 - Math.exp(-kw / 62))) : 0);
+        const a = wide(Math.abs(s.ev)), b = wide(isNum(i) ? i : 0), sum = a + b, y = g[5] - w.y, back = s.ev < -1;
+        const e1 = b ? y - sum / 2 + a / 2 : y, i1 = a ? y + sum / 2 - b / 2 : y;
+        const r = (v) => q(v, 2);
+        return { u_l: [g[1] - w.x, g[2] - w.x, 0.72, k], u_ic: [g[0] - w.x, 0, 100 * (w.icon || k), s.ice], u_ce: rgb(back ? h.pieceColor('charge') : col(h, w, 'color', 'ev')),
+            u_e: [g[3] - w.y, r(e1), r(a * 0.94), r(a)], u_i: [g[4] - w.y, r(i1), r(b * 0.94), r(b)],
+            u_v: [roll(x, 'e', now, clamp(s.ev / 24, -1.6, 1.6)), roll(x, 'i', now, b ? 0.4 + clamp((i || 0) / 90, 0, 1.4) : 0), s.soc, back ? -1 : 1] };
+    },
+};
+
+// charging: the band runs into a battery that fills up
+P.p_tank = {
+    fs: fs(`
+uniform vec4 u_l; uniform vec4 u_b; uniform vec4 u_box; uniform vec2 u_v; uniform vec3 u_c; uniform vec3 u_line; uniform vec3 u_fg; uniform vec3 u_tile;
+${BAND}
+void paint(vec2 p, inout vec4 o) {
+    vec2 c = u_box.xy + u_box.zw * 0.5, h = u_box.zw * 0.5;
+    band(p, u_l, u_b, u_c, u_v.y, 1.0, o);
+    float d = box(p, c, h, 26.0), L = u_box.y + u_box.w * (1.0 - u_v.x), w = 6.2832 * u_v.y;
+    over(o, u_fg, cov(box(p, vec2(u_box.x + u_box.z + 18.0, c.y), vec2(10.0, 50.0), 8.0)));
+    over(o, u_tile, cov(d));
+    float s1 = L + 11.0 * sin(p.x / 62.0 + w), s2 = L + 9.0 * sin(p.x / 62.0 + 1.7 - w);
+    over(o, u_c * mix(1.0, 0.55, clamp((p.y - L) / 180.0, 0.0, 1.0)), cov(d) * 0.45 * cov(s1 - p.y));
+    over(o, u_c * mix(1.0, 0.5, clamp((p.y - L) / 180.0, 0.0, 1.0)), cov(d) * 0.9 * cov(s2 - p.y));
+    over(o, u_fg, cov(abs(d) - 4.0));
+}`),
+    create(w, h) { const b = w.box; return { u_l: [0, b[0] - w.x + 10, 2, 1], u_b: w.band, u_box: [b[0] - w.x, b[1] - w.y, b[2], b[3]], u_c: rgb(col(h, w, 'color', 'charge')), u_line: rgb(h.pieceColor('line')), u_fg: rgb(h.pieceColor('fg')), u_tile: rgb(h.pieceColor('tile')) }; },
+    values(w, h, now, x) { const s = POWER(h); return { u_v: [s.soc, roll(x, 'c', now, clamp(-s.ev / 12, 0.15, 0.6))] }; },
+};
+
+// a value as a sound wave: the bars up to it are lit
+P.p_wave = {
+    fs: fs(`
+uniform vec4 u_g; uniform vec3 u_c; uniform vec4 u_track;
+void paint(vec2 p, inout vec4 o) {
+    float s = (u_size.x - 8.0) / u_g.x, x = p.x - 4.0, i = clamp(floor(x / s), 0.0, u_g.x - 1.0), H = u_size.y / 1.28, cy = u_size.y * 0.5;
+    float k = min(1.0, abs(0.36 * sin(i * 0.41) + 0.27 * sin(i * 1.13 + 1.0) + 0.22 * sin(i * 2.3 + 0.4)) * 0.95 + 0.16) * H;
+    float a = cov(box(vec2(x - (i + 0.29) * s, p.y - cy), vec2(0.0), vec2(0.29 * s, 0.5 * k), 0.29 * s));
+    bool on = i < u_g.y * u_g.x - 0.5;
+    over(o, on ? mix(vec3(1.0), u_c, smoothstep(0.0, 0.36, (p.y - cy) / k + 0.5)) : u_track.rgb, a * (on ? 1.0 : u_track.a));
+    float e = abs(x - u_g.y * u_g.x * s) - u_g.w;
+    if (u_g.z > 0.5) { over(o, vec3(1.0), 0.35 * exp(-max(e, 0.0) / 5.0)); over(o, vec3(1.0), cov(max(e, abs(p.y - cy) - 0.5 * u_size.y + 1.0))); }
+}`),
+    create(w, h) { return { u_c: rgb(col(h, w, 'color', 'accent')), u_track: rgba(h.pieceColor('track')) }; },
+    values(w, h) { const v = frac(h, w); return { u_g: [w.count || 36, v === null ? 0 : q(v, 400), v === null ? 0 : 1, w.cursor || 2.5] }; },
+};
+
 /** Sends the uniforms of `u` that changed since the last time. */
 function send(x, u) {
     if (!x.sent) x.sent = {};
@@ -469,7 +629,7 @@ function update(x, h, now) {
     send(x, Object.assign({ u_vis: [vis] }, vis ? P[x.w.type].values(x.w, h, now, x) : null));
 }
 const TYPES = { p_bars: ['bars'], p_dial: ['center', 'r', 'start', 'sweep', 'signal', 'max'], p_vinyl: ['center', 'r', 'label'], p_glow: ['center', 'r', 'reach'], p_blade: ['side', 'bulge', 'thick', 'signal', 'max'],
-    p_road: ['apex', 'base', 'signal', 'max'], p_tape: ['signal', 'step', 'px', 'max', 'font'], p_car: [], p_flow: [], p_curve: ['signal', 'max'], p_gauge: ['center', 'r', 'hub', 'start', 'sweep', 'signal', 'max'], p_shade: [], p_spark: ['cells'] };
+    p_road: ['apex', 'base', 'signal', 'max'], p_tape: ['signal', 'step', 'px', 'max', 'font'], p_car: [], p_flow: [], p_curve: ['signal', 'max'], p_gauge: ['center', 'r', 'hub', 'start', 'sweep', 'signal', 'max'], p_shade: [], p_classic: ['center', 'r', 'start', 'sweep', 'signal', 'max', 'major'], p_stream: ['geo'], p_tank: ['box', 'band'], p_wave: ['signal', 'max'], p_spark: ['cells'] };
 const SHADERS = {};
 Object.keys(P).forEach((k) => { SHADERS[k] = P[k].fs; });
-module.exports = { TYPES, SHADERS, create, update, SPARK_N };
+module.exports = { WORD, TYPES, SHADERS, create, update, SPARK_N };

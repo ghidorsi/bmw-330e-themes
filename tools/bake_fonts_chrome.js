@@ -15,7 +15,7 @@ const GEAR = DIG + '-PRNDSM', ALNUM = DIG + '-+., %:\u00b0\u00b7>/' + 'abcdefghi
 const ICONS = { o: 'M12 3C8 9 6 12 6 15a6 6 0 0 0 12 0C18 12 16 9 12 3Z', t: 'M10 4a2 2 0 0 1 4 0V13.5a4.5 4.5 0 1 1-4 0Z', a: 'M3 8h11a3 3 0 1 0-3-3M3 12h17M3 16h9a3 3 0 1 1-3 3', c: 'M12 5a7 7 0 1 0 .01 0ZM12 9.5a2.5 2.5 0 1 0 .01 0ZM10.5 5V2.5h3V5M10.5 19v2.5h3V19M5 10.5H2.5v3H5M19 10.5h2.5v3H19', d: 'M4 18a9 9 0 1 1 16 0M12 14l4-5', b: 'M3 8h15v9H3ZM21 11v3M6 11v3M10 11v3', z: 'M13 2L5 14h6l-1 8 8-12h-6Z', f: 'M5 21V4h9v17M3 21h13M14 10h3v7a2 2 0 0 0 4 0V8l-3-3M7.5 8h4', g: 'M12 3v18M3 12h18M12 6a6 6 0 1 0 .01 0Z', w: 'M12 3a9 9 0 1 0 .01 0ZM12 8a4 4 0 1 0 .01 0Z', n: 'M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' };
 const FONTS = { phev_cluster: [
     // the 330e themes: name, file, px, characters
-    ['e_hero', SEMI, 190, DIG + '-PRNDSM'],
+    ['e_hero', SEMI, 190, DIG + '-+PRNDSM'],
     ['e_mid', SEMI, 150, DIG + '-PRNDSM%'],
     ['e_big', SEMI, 60, DIG + '-+., %:hkKwWmi'],
     ['e_num', SEMI, 108, GEAR], ['e_sub', SEMI, 62, GEAR],                    // the large map's gauges
@@ -30,7 +30,7 @@ const FONTS = { phev_cluster: [
     ['e_max', SEMI, 260, GEAR], ['o_max', OUT, 230, GEAR, 300], ['h_max', OUT, 250, GEAR, 700],      // Sport's big gear
     ['g_hero', SEG, 170, DIG + '-P'], ['g_mid', SEG, 130, DIG + '-P'],
 ], phev_hud: [
-    ['e_mid', SEMI, 84, DIG + '-PRNDSM%'],
+    ['e_mid', SEMI, 84, DIG + '-+PRNDSM%'],
     ['e_val', SEMI, 34, DIG + '-+., %:\u00b0' + 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'],
     ['e_title', SEMI, 28, LATIN],
     ['e_lab', MED, 23, LATIN],

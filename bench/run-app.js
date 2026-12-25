@@ -120,6 +120,8 @@ setInterval(() => {
     }
     // a plug-in hybrid (shared/ev.js): the battery unit's answers can't be faked over UDS here, so they go in directly
     if (hud && hud.ev && typeof manual.hvKw === 'number') hud.ev.feed(manual.hvKw);
+    if (hud && hud.ev) hud.ev.frozen = !manual.learn;       // canned values teach it nothing, unless the POST says so
+    if (hud && hud.ev && typeof manual.pedal === 'number') hud.ev.feedPedal(manual.pedal);
     if (hud && typeof manual.hvSoc === 'number') { hud.hvSoc = manual.hvSoc; hud.hvSocAt = Date.now(); }
     // tyres (TPMS, the fields the car answers a read with): pressure in 0.1 bar, temperature raw - 40 C; the rear pair a notch higher
     const tp = Math.round(num('tyreP', 2.3) * 10), tt = Math.round(num('tyreT', 24) + 40);

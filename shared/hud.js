@@ -212,7 +212,7 @@
  * read-only UDS, absolute pressure minus outside air pressure, as cauliflowermossgrape's car_vitals does.
  *
  * 330e pieces (Nov-Dec 2026, layout made by tools/gen_e330.py; values from ev.js):
- *   evgauge   effect layer: one arc for a plug-in hybrid, charging -120..-80 degrees, electric -80..0, full power 0..120
+ *   evgauge   effect layer: one arc for a plug-in hybrid, charging -120..-80 degrees, none to full power -80..90, eBOOST 94..124
  *             (0 = the electric motor's limit, straight up): "center" [x, y] (layer px), "r", "band"; lit from zero to the needle
  *   evsong    effect layer: a note tile and the song's progress line under the title; see-through while nothing plays
  *   evbatt    effect layer: the big battery of the charging screen
@@ -607,7 +607,9 @@ class HudApp {
             if (['hudLayout', 'byMode'].concat(IN_KEYS).indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
             if (PLACE_KEYS.indexOf(key) >= 0) this._guard('place', () => this._place());
             else if (LIVE_KEYS.indexOf(key) >= 0) this.widgets.forEach((x) => { x.last = null; });
-            else if (key === 'autoStart') { /* read by main.js at the next start only */ }
+            else if (key === 'powerForget') {      // a button: forgets, then goes back to off
+                if (ctx.settings.get(key) === true) { this.ev.forget(); ctx.settings.set(key, false); this._rebuild(); }
+            } else if (key === 'autoStart') { /* read by main.js at the next start only */ }
             else if (key !== 'demo') this._rebuild(); else this._status();
         });
     }
@@ -650,8 +652,9 @@ class HudApp {
         const j = JSON.stringify(shown) + ' ' + ids.join(' ');
         this.needsBoost = /boost/.test(j);
         this.needsIntake = /intake/.test(j);
-        this.needsHv = /hvSoc|\{\{ev:|evSoc|evRange|p_car|p_flow/.test(j);
-        this.ev.need = /evgauge|\{\{ev:|evKw|totKw|evTotal|evMotor|p_car|p_flow|p_road|"drv=/.test(j);
+        this.needsHv = /hvSoc|\{\{ev:|evSoc|evRange|p_car|p_flow|p_stream|p_tank/.test(j);
+        this.ev.need = /evgauge|\{\{ev:|evKw|totKw|evTotal|evMotor|p_car|p_flow|p_stream|p_tank|p_road|"drv=/.test(j);
+        this.ev.needPedal = /evgauge|powAngle|eboost|modeB|motorB|"boostZone"/.test(j);
         this.needsFuel = /fuel/i.test(j);
     }
     /** A sensor's value now, as its slot shows it ('--' without one). */
@@ -1088,12 +1091,13 @@ class HudApp {
             const wantBoost = hasBoost && this.needsBoost && now - this.boostFesAt >= FRESH_MS;
             const wantIntake = hasIntake && this.needsIntake && now - intakeAsk >= 2000;   // a temperature: every 2 s is plenty
             const wantHv = this.needsHv && !this.ev.none && now - hvAsk >= (hvMiss >= 3 ? HV_RETRY_MS : HV_EVERY_MS);
-            const wantKw = this.ev.due(now);
+            const wantKw = this.ev.due(now), wantPedal = this.ev.pedalDue(now);
             const wantFuel = this.needsFuel && now - fuelAsk >= (fuelMiss >= 3 ? FUEL_RETRY_MS : FUEL_EVERY_MS);
-            if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel && !wantKw)) return;
+            if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel && !wantKw && !wantPedal)) return;
             busy = true;
             (async () => {
                 if (wantKw) await this.ev.read(rd);
+                if (wantPedal) await this.ev.readPedal(rd);
                 if (wantFuel) {
                     fuelAsk = now;
                     const v = await rd.read(FUEL_OBD);
@@ -1722,7 +1726,7 @@ class HudApp {
             return this.car.data().demo ? 31 : null;
         }
         if (name === 'rpm' && isNum(this.rpmF)) return this.rpmF;
-        if (/^(ev[SKA]|iceKw|totKw|powAngle)/.test(name)) return this.ev.raw(name);
+        if (/^(ev[SKE]|iceKw|totKw|powAngle)/.test(name)) return this.ev.raw(name);
         if (name === 'hvSoc') return isNum(this.hvSoc) && Date.now() - this.hvSocAt < HV_STALE_MS ? this.hvSoc : this.car.data().demo ? 64 : null;
         if (name === 'fuel' || name === 'range' || name === 'ambient') {
             // the kit's demo drive has none of these: made-up but steady values while it runs
@@ -2481,6 +2485,8 @@ class HudApp {
             c.uniform(ref, 'u_charge', rgb(color(t, 'charge')));
             c.uniform(ref, 'u_ev', rgb(color(t, 'ev')));
             c.uniform(ref, 'u_power', rgb(color(t, 'gas')));
+            c.uniform(ref, 'u_boost', rgb(color(t, 'eboost')));
+            c.uniform(ref, 'u_k', [this.ev.raw('evEnd'), this.ev.none ? 0 : 1]);
         } else if (w.type === 'evsong') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
             c.uniform(ref, 'u_tile', rgb(color(t, 'tile')));
@@ -2622,6 +2628,8 @@ class HudApp {
         if (sw === '!media') return !this._mediaOn();
         if (sw === 'mapUp') return this.setting('mapUp') === true;
         if (sw === '!mapUp') return this.setting('mapUp') !== true;
+        if (sw === 'eboost') return this.ev.boost;
+        if (sw === '!eboost') return !this.ev.boost;
         return true;
     }
 
@@ -2709,6 +2717,8 @@ class HudApp {
                 if (w.coldWhen && sp[w.coldWhen]) role = VERDICT.COLD;
                 if (w.hotWhen && sp[w.hotWhen]) role = 'hot';
             }
+            if (w.boostColor && this.ev.boost) role = w.boostColor;
+            if (w.backColor && (w.backAll ? this.ev._back() : this.ev.kwF < -1)) role = w.backColor;
             role = smartTemps.role(this, w, role);       // temperature bands (cold, warming, hot), outside ice
             // over its warning limit: the value flashes in the shift red
             // ("warnFlash": false: not on a tile that turns red itself, the Dyno theme's)
@@ -2872,9 +2882,11 @@ class HudApp {
             x.c.uniform(x.ref, 'u_fuel', [vals[2]]);
             x.c.uniform(x.ref, 'u_oil', [vals[3]]);
         } else if (w.type === 'evgauge') {
-            const a = this._raw('evAngle'), v = isNum(a) ? Math.round(a * 4) / 4 : null;
-            if (!force && v === x.last) return;
-            x.last = v;
+            const a = this._raw('powAngle'), v = isNum(a) ? Math.round(a * 4) / 4 : null, key = v + '|' + this.ev.boost + '|' + this.ev.raw('evEnd');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.c.uniform(x.ref, 'u_b', [this.ev.boost ? 1 : 0]);
+            x.c.uniform(x.ref, 'u_k', [this.ev.raw('evEnd'), this.ev.none ? 0 : 1]);
             x.c.uniform(x.ref, 'u_a', [v === null ? -80 : v]);
             x.c.uniform(x.ref, 'u_on', [v === null ? 0 : 1]);
         } else if (w.type === 'evsong') {

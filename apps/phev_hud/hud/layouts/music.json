@@ -151,25 +151,20 @@
    "toggle": "drv=electric"
   },
   {
-   "id": "el_bars_10",
-   "type": "p_bars",
+   "id": "el_wave_10",
+   "type": "p_wave",
    "class": "content",
    "z": 2,
-   "x": 386,
-   "y": 266,
-   "w": 278,
-   "h": 20,
-   "bar": 8,
-   "bars": [
-    {
-     "x": 390,
-     "w": 270,
-     "signal": "evKw",
-     "min": -40,
-     "max": 80,
-     "color": "acE"
-    }
-   ],
+   "x": 390,
+   "y": 246,
+   "w": 270,
+   "h": 62,
+   "count": 30,
+   "cursor": 1.5,
+   "signal": "evKw",
+   "min": -40,
+   "max": 80,
+   "color": "acE",
    "toggle": "drv=electric"
   },
   {
@@ -305,25 +300,20 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_bars_19",
-   "type": "p_bars",
+   "id": "hy_wave_19",
+   "type": "p_wave",
    "class": "content",
    "z": 2,
-   "x": 386,
-   "y": 266,
-   "w": 278,
-   "h": 20,
-   "bar": 8,
-   "bars": [
-    {
-     "x": 390,
-     "w": 270,
-     "signal": "rpm",
-     "max": "rpm",
-     "color": "acH",
-     "limit": "redline"
-    }
-   ],
+   "x": 390,
+   "y": 246,
+   "w": 270,
+   "h": 62,
+   "count": 30,
+   "cursor": 1.5,
+   "signal": "rpm",
+   "max": "rpm",
+   "red": true,
+   "color": "acH",
    "toggle": "drv=hybrid"
   },
   {
@@ -527,24 +517,19 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_bars_33",
-   "type": "p_bars",
+   "id": "ch_wave_33",
+   "type": "p_wave",
    "class": "content",
    "z": 2,
-   "x": 386,
-   "y": 266,
-   "w": 278,
-   "h": 20,
-   "bar": 8,
-   "bars": [
-    {
-     "x": 390,
-     "w": 270,
-     "signal": "evSoc",
-     "max": 100,
-     "color": "acC"
-    }
-   ],
+   "x": 390,
+   "y": 246,
+   "w": 270,
+   "h": 62,
+   "count": 30,
+   "cursor": 1.5,
+   "signal": "evSoc",
+   "max": 100,
+   "color": "acC",
    "toggle": "drv=charge"
   },
   {

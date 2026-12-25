@@ -38,14 +38,16 @@ class Hud:
     def rows(self):
         if self.kind == 'sport':         # engine speed, large, and the power of both motors together
             self.text(233, 178, 214, '{{rpm}}', self.f + '_mid' if self.f != 'g' else 'e_mid', self.ac, navHide=True)
-            self.text(130, 214, 120, '{{ev:unit}} {{L:total}}', 'e_lab', 'dim', 'left', navHide=True); self.text(340, 214, 100, '{{ev:total}}', self.val, 'fg', 'right', navHide=True)
+            S = self.name == 'bigmap'
+            self.text(130, 214, 120, '{{L:power}}' if S else '{{ev:unit}} {{L:total}}', 'e_lab', 'dim', 'left', navHide=True); self.text(340, 214, 110 if S else 100, '{{ev:totalS}}' if S else '{{ev:total}}', self.val, 'fg', 'right', navHide=True, **({'boostColor': 'eboost'} if S else {}))
             return
         L = {'electric': (('{{L:battery}}', '{{ev:soc}}', 'evSoc', self.ac), ('{{L:electric}}', '{{ev:range}}', 'evSoc', self.ac)),
              'hybrid': (('{{L:electric}}', '{{ev:motor}}', 'evKwPct', 'ev'), ('{{L:petrol}}', '{{ev:engine}}', 'iceKwPct', 'gas')),
              'sport': (('{{L:electric}}', '{{ev:motor}}', 'evKwPct', 'ev'), ('{{L:petrol}}', '{{ev:engine}}', 'iceKwPct', 'gas')),
              'charge': (('{{L:battery}}', '{{ev:soc}}', 'evSoc', self.ac), ('{{L:left}}', '{{ev:left}}', None, None))}[self.kind]
         for base, (l, v, s, c) in zip((142, 200), L):
-            self.text(130, base, 106, l, 'e_lab', 'dim', 'left', navHide=True); self.text(340, base, 120, v, self.val, 'fg', 'right', navHide=True)
+            if self.name == 'bigmap': v = v.replace('motor}', 'motorB}').replace('engine}', 'engineS}')
+            self.text(130, base, 106, l, 'e_lab', 'dim', 'left', navHide=True); self.text(340, base, 120, v, self.val, 'fg', 'right', navHide=True, **({'boostColor': 'eboost'} if 'motorB' in v else {}))
             if s: self.fx('bar', 'p_bars', 126, base + 5, 218, 20, bar=9, bars=[dict(x=130, w=210, signal=s, min=0, max=100, color=c)], navHide=True)
     def num(self, base, x=CX, w=180, color='fg', f=None, unit=True):
         kw = self.kind in ('electric', 'charge')
@@ -61,7 +63,7 @@ class Hud:
     def dial(self, cy, r, start=-120, sweep=240, id='dial', sig=None, **k): self.fx(id, 'p_dial', CX - r - 4, cy - r - 4, 2 * r + 8, 2 * r + 8, center=[CX, cy], r=r, start=start, sweep=sweep, **(sig or self.sig), **k)
     def gauge(self, cy, r, hub, signal, hi, lo=-120, id='gauge', **k):
         R = r + 3
-        self.fx(id, 'p_gauge', CX - R, cy - R, 2 * R, 2 * R, plate=False, center=[CX, cy], r=r, hub=hub, start=-120, sweep=240, signal=signal, min=lo, max=hi, color=self.ac, **k)
+        self.fx(id, 'p_gauge', CX - R, cy - R, 2 * R, 2 * R, plate=False, center=[CX, cy], r=r, hub=hub, signal=signal, min=lo, max=hi, color=self.ac, **dict(dict(start=-120, sweep=240), **k))
     def save(self, draw):
         for self.kind in AC:
             self.rows()
@@ -112,7 +114,8 @@ def s_eclipse(t):
     t.fx('glow', 'p_glow', CX - 122, 100, 244, 214, center=[CX, 207], r=95, reach=27, color=t.ac); t.dial(207, 94, -150, 300, band=8); big(t, 247, w=172)
 def s_mycar(t): t.fx('car', 'p_car', 390, 106, 92, 180, scale=.71, color=t.ac, body='line'); big(t, 222, x=580, w=190); t.seg(268, 20, (24, 5), 494, 166)
 def s_bigmap(t):
-    t.gauge(214, 110, 66, 'rpm', 'rpm', 0, scales=[[-120, 120, 'rpm', 2]], needleColor=t.ac, shift=True, zoneW=11); t.text(CX, 244, 150, '{{gear}}', 'e_mid', hotWhen='now')
+    t.gauge(214, 110, 66, 'rpm', 'rpm', 0, start=-124, sweep=224, scales=[[-124, 100, 'rpm', 2]], needleColor=t.ac, shift=True, zoneW=11, boostZone=[106, 138, 22, 5]); t.text(CX, 244, 150, '{{gear}}', 'e_mid', hotWhen='now')
+    t.text(CX, 304, 130, '{{ev:eboost}}', 'e_val', 'eboost')
 SPORT = {n[2:]: f for n, f in list(globals().items()) if n.startswith('s_')}
 
 @hud('tiles', 'Blocos', 'k')
@@ -120,7 +123,7 @@ def tiles(t, k): t.seg(134, 22, (27, 6)); t.num(256)
 @hud('bigmap', 'Mapa grande', 'e')
 def bigmap(t, k):
     if k == 'charge': t.gauge(210, 104, 62, 'evSoc', 100, 0, scales=[[-120, 120, 5, 2]])
-    else: t.gauge(210, 104, 62, 'powAngle', 120, zero=-80, scales=[[-120, -80, 1, 2, 'ev'], [-80, 0, 2, 2], [0, 120, 3, 2]], zoneW=5, zones=[[-120, -83, 'charge', 1], [-77, -3, 'ev', 1], [3, 120, 'dim', 0]])
+    else: t.gauge(210, 104, 62, 'powAngle', 124, sweep=244, zero=-80, scales=[[-120, -80, 1, 2, 'ev'], [-80, 90, 5, 2]], zoneW=5, boostZone=[95, 124, 24, 5], zones=[[-120, -83, 'charge', 1], [-77, 'ev', 'ev', 1], ['ev', 90, 'dim', 0]]); t.text(CX, 304, 130, '{{ev:eboost}}', 'e_val', 'eboost')
     t.num(238, w=124)
 @hud('twin', 'Dois mostradores', 'e')
 def twin(t, k): t.dial(204, 98, major=7 if rev(k) else 6 if k == 'electric' else 5, minor=2, needle=6, needleColor=t.ac, tick=t.ac); t.num(298, unit=False)
@@ -137,9 +140,9 @@ def circuit(t, k):
     t.num(252)
     if rev(k): t.seg(280, 8, None, 430, 190)
 @hud('flow', 'Fluxo', 'o')
-def flow(t, k): t.fx('flow', 'p_flow', 390, 108, 270, 72, scale=.57, color='ev'); t.num(262, unit=False); t.seg(288, 8, None, 430, 190)
+def flow(t, k): t.fx('stream', 'p_stream', 385, 102, 280, 112, geo=[410, 436, 655, 126, 186, 156], k=.42, icon=.36, color='ev'); t.num(276, unit=False); t.seg(288, 8, None, 430, 190)
 @hud('music', 'Música', 'o')
-def music(t, k): t.fx('song', 'evsong', 404, 116, 120, 120, color=t.ac); t.num(200, x=600, w=136); t.seg(276, 8, None)
+def music(t, k): t.fx('song', 'evsong', 404, 116, 120, 120, color=t.ac); t.num(200, x=600, w=136); t.fx('wave', 'p_wave', 390, 246, 270, 62, count=30, cursor=1.5, **t.sig)
 @hud('night', 'Noite', 'e')
 def night(t, k): t.num(208, unit=False, color=t.ac); t.seg(250, 6, None, 430, 190)
 @hud('calm', 'Calma', 'o')

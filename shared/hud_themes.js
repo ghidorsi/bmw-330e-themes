@@ -166,6 +166,7 @@ const THEMES = {
     // 330e (layout e330.json, tools/gen_e330.py): a plug-in hybrid's gauge. Extra roles: ev (electric), gas (petrol),
     // charge (energy coming back), chargeFill, tile (the song tile), lights (the shift lights: red, green, yellow, blue).
     e330: {
+        eboost: [69, 212, 255, 255], eboostOff: [18, 58, 75, 255],
         name: 'eDrive',
         fg: [244, 247, 252, 255], dim: [150, 163, 178, 255], track: [30, 40, 50, 255], arc: [57, 198, 255, 255],
         glow: 0, stripe: false,

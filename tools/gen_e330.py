@@ -41,16 +41,17 @@ def figures(items):
 
 def middle(value, under, color, big=False):
     add('gauge', type='evgauge', **{'class': 'content'}, z=2, x=678, y=112, w=564, h=446, center=[282, 288], r=250, band=44)
-    text('limit', 960, 258, 260, 'e_lab', '{{L:evLimit}}', 'dim', conn=2)
-    text('charge', 743, 566, 200, 'e_lab', '{{L:charge}}', 'charge', conn=2)
-    text('power', 1177, 566, 200, 'e_lab', '{{L:power}}', 'gas', conn=2)
+    # none, half and all of the car's full power; eBOOST past it (ev.js angle)
+    for i, x, y, v in ((0, 762, 376, '{{ev:mark0}}'), (1, 978, 210, '{{ev:half}}'), (2, 1152, 410, '{{ev:mark5}}')): text('mark%d' % i, x, y, 64, 'e_lab', v, conn=2)
+    text('charge', 743, 566, 200, 'e_lab', '{{ev:chargeZone}}', 'charge', conn=2)
     hot = {'hotWhen': 'now'} if big else {}
     text('mid', 960, 452 if big else 438, 340, 'e_hero' if big else 'e_mid', value, 'fg', conn=2, **hot)
-    if under: text('mid_u', 960, 486, 260, 'e_lab', under, color, conn=2)
+    if under: text('mid_u', 960, 486, 260, 'e_lab', under, color, boostColor='eboost', conn=2)
+    else: text('mid_u', 960, 506, 260, 'e_val', '{{ev:eboost}}', 'eboost', conn=2)
 
 def right():
     """The Waze map's window; without a map the total power. The song below."""
-    number('total', CR, '{{ev:total}}', '{{ev:unit}} {{L:total}}', 'gas' if KIND == 'sport' else 'fg', showWhen='!mapUp', conn=3)
+    number('total', CR, '{{ev:totalN}}', '{{ev:totalL}}', 'gas' if KIND == 'sport' else 'fg', boostColor='eboost', showWhen='!mapUp', conn=3)
     add('song', type='evsong', **{'class': 'content'}, z=2, x=XR, y=492, w=CW, h=110, conn=3)
     text('title', XR + 134, 526, CW - 134, 'e_title', '{{mediaTitle}}', 'fg', 'left', ellipsis=True, showWhen='media', conn=3)
     text('artist', XR + 134, 566, CW - 134, 'e_lab', '{{mediaArtist}}', 'dim', 'left', ellipsis=True, showWhen='media', conn=3)
@@ -67,10 +68,10 @@ right()
 
 for KIND in ('hybrid', 'sport'):
     number('speed', CL, '{{speed}}', '{{u:speedLc}}', conn=1)
-    row('r1', 470, '{{L:electric}}', '{{ev:motor}}', 'evKwPct', 'ev')
-    row('r2', 564, '{{L:petrol}}', '{{ev:engine}}', 'iceKwPct', 'gas')
+    row('r1', 470, '{{L:electric}}', '{{ev:motorS}}', 'evKwPct', 'ev')
+    row('r2', 564, '{{L:petrol}}', '{{ev:engineS}}', 'iceKwPct', 'gas')
     if KIND == 'hybrid':
-        middle('{{gear}}', '{{ev:flow}}', 'accent')
+        middle('{{gear}}', '{{ev:flowB}}', 'accent')
         figures([('{{ev:soc}}', '{{L:battery}}', 'fg'), ('{{ev:range}}', '{{L:electric}}', 'fg'), ('{{ev:fuelRange}}', '{{L:range}}', 'fg')])
     else:
         middle('{{gear}}', None, None, True)

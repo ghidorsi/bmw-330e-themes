@@ -126,12 +126,12 @@
    ],
    "r": 104,
    "hub": 62,
-   "start": -120,
-   "sweep": 240,
    "signal": "powAngle",
    "min": -120,
-   "max": 120,
+   "max": 124,
    "color": "acE",
+   "start": -120,
+   "sweep": 244,
    "zero": -80,
    "scales": [
     [
@@ -143,18 +143,18 @@
     ],
     [
      -80,
-     0,
-     2,
-     2
-    ],
-    [
-     0,
-     120,
-     3,
+     90,
+     5,
      2
     ]
    ],
    "zoneW": 5,
+   "boostZone": [
+    95,
+    124,
+    24,
+    5
+   ],
    "zones": [
     [
      -120,
@@ -164,13 +164,13 @@
     ],
     [
      -77,
-     -3,
+     "ev",
      "ev",
      1
     ],
     [
-     3,
-     120,
+     "ev",
+     90,
      "dim",
      0
     ]
@@ -179,6 +179,20 @@
   },
   {
    "id": "el_t_8",
+   "type": "text",
+   "z": 5,
+   "x": 460,
+   "y": 274,
+   "w": 130,
+   "h": 40,
+   "text": "{{ev:eboost}}",
+   "font": "e_val",
+   "color": "eboost",
+   "align": "center",
+   "toggle": "drv=electric"
+  },
+  {
+   "id": "el_t_9",
    "type": "text",
    "z": 5,
    "x": 463,
@@ -192,7 +206,7 @@
    "toggle": "drv=electric"
   },
   {
-   "id": "el_t_9",
+   "id": "el_t_10",
    "type": "text",
    "z": 5,
    "x": 485,
@@ -206,7 +220,7 @@
    "toggle": "drv=electric"
   },
   {
-   "id": "hy_t_10",
+   "id": "hy_t_11",
    "type": "text",
    "z": 5,
    "x": 130,
@@ -221,22 +235,23 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_t_11",
+   "id": "hy_t_12",
    "type": "text",
    "z": 5,
    "x": 220,
    "y": 112,
    "w": 120,
    "h": 40,
-   "text": "{{ev:motor}}",
+   "text": "{{ev:motorB}}",
    "font": "e_val",
    "color": "fg",
    "align": "right",
    "navHide": true,
+   "boostColor": "eboost",
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_bar_12",
+   "id": "hy_bar_13",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -259,7 +274,7 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_t_13",
+   "id": "hy_t_14",
    "type": "text",
    "z": 5,
    "x": 130,
@@ -274,14 +289,14 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_t_14",
+   "id": "hy_t_15",
    "type": "text",
    "z": 5,
    "x": 220,
    "y": 170,
    "w": 120,
    "h": 40,
-   "text": "{{ev:engine}}",
+   "text": "{{ev:engineS}}",
    "font": "e_val",
    "color": "fg",
    "align": "right",
@@ -289,7 +304,7 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_bar_15",
+   "id": "hy_bar_16",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -312,7 +327,7 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_gauge_16",
+   "id": "hy_gauge_17",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -327,12 +342,12 @@
    ],
    "r": 104,
    "hub": 62,
-   "start": -120,
-   "sweep": 240,
    "signal": "powAngle",
    "min": -120,
-   "max": 120,
+   "max": 124,
    "color": "acH",
+   "start": -120,
+   "sweep": 244,
    "zero": -80,
    "scales": [
     [
@@ -344,18 +359,18 @@
     ],
     [
      -80,
-     0,
-     2,
-     2
-    ],
-    [
-     0,
-     120,
-     3,
+     90,
+     5,
      2
     ]
    ],
    "zoneW": 5,
+   "boostZone": [
+    95,
+    124,
+    24,
+    5
+   ],
    "zones": [
     [
      -120,
@@ -365,13 +380,13 @@
     ],
     [
      -77,
-     -3,
+     "ev",
      "ev",
      1
     ],
     [
-     3,
-     120,
+     "ev",
+     90,
      "dim",
      0
     ]
@@ -379,7 +394,21 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_t_17",
+   "id": "hy_t_18",
+   "type": "text",
+   "z": 5,
+   "x": 460,
+   "y": 274,
+   "w": 130,
+   "h": 40,
+   "text": "{{ev:eboost}}",
+   "font": "e_val",
+   "color": "eboost",
+   "align": "center",
+   "toggle": "drv=hybrid"
+  },
+  {
+   "id": "hy_t_19",
    "type": "text",
    "z": 5,
    "x": 463,
@@ -393,7 +422,7 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "sp_t_18",
+   "id": "sp_t_20",
    "type": "text",
    "z": 5,
    "x": 126,
@@ -408,14 +437,14 @@
    "toggle": "drv=sport"
   },
   {
-   "id": "sp_t_19",
+   "id": "sp_t_21",
    "type": "text",
    "z": 5,
    "x": 130,
    "y": 189,
    "w": 120,
    "h": 32,
-   "text": "{{ev:unit}} {{L:total}}",
+   "text": "{{L:power}}",
    "font": "e_lab",
    "color": "dim",
    "align": "left",
@@ -423,22 +452,23 @@
    "toggle": "drv=sport"
   },
   {
-   "id": "sp_t_20",
+   "id": "sp_t_22",
    "type": "text",
    "z": 5,
-   "x": 240,
+   "x": 230,
    "y": 184,
-   "w": 100,
+   "w": 110,
    "h": 40,
-   "text": "{{ev:total}}",
+   "text": "{{ev:totalS}}",
    "font": "e_val",
    "color": "fg",
    "align": "right",
    "navHide": true,
+   "boostColor": "eboost",
    "toggle": "drv=sport"
   },
   {
-   "id": "sp_gauge_21",
+   "id": "sp_gauge_23",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -453,16 +483,16 @@
    ],
    "r": 110,
    "hub": 66,
-   "start": -120,
-   "sweep": 240,
    "signal": "rpm",
    "min": 0,
    "max": "rpm",
    "color": "acS",
+   "start": -124,
+   "sweep": 224,
    "scales": [
     [
-     -120,
-     120,
+     -124,
+     100,
      "rpm",
      2
     ]
@@ -470,10 +500,16 @@
    "needleColor": "acS",
    "shift": true,
    "zoneW": 11,
+   "boostZone": [
+    106,
+    138,
+    22,
+    5
+   ],
    "toggle": "drv=sport"
   },
   {
-   "id": "sp_t_22",
+   "id": "sp_t_24",
    "type": "text",
    "z": 5,
    "x": 450,
@@ -488,7 +524,21 @@
    "toggle": "drv=sport"
   },
   {
-   "id": "ch_t_23",
+   "id": "sp_t_25",
+   "type": "text",
+   "z": 5,
+   "x": 460,
+   "y": 274,
+   "w": 130,
+   "h": 40,
+   "text": "{{ev:eboost}}",
+   "font": "e_val",
+   "color": "eboost",
+   "align": "center",
+   "toggle": "drv=sport"
+  },
+  {
+   "id": "ch_t_26",
    "type": "text",
    "z": 5,
    "x": 130,
@@ -503,7 +553,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_t_24",
+   "id": "ch_t_27",
    "type": "text",
    "z": 5,
    "x": 220,
@@ -518,7 +568,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_bar_25",
+   "id": "ch_bar_28",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -541,7 +591,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_t_26",
+   "id": "ch_t_29",
    "type": "text",
    "z": 5,
    "x": 130,
@@ -556,7 +606,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_t_27",
+   "id": "ch_t_30",
    "type": "text",
    "z": 5,
    "x": 220,
@@ -571,7 +621,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_gauge_28",
+   "id": "ch_gauge_31",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -586,12 +636,12 @@
    ],
    "r": 104,
    "hub": 62,
-   "start": -120,
-   "sweep": 240,
    "signal": "evSoc",
    "min": 0,
    "max": 100,
    "color": "acC",
+   "start": -120,
+   "sweep": 240,
    "scales": [
     [
      -120,
@@ -603,7 +653,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_t_29",
+   "id": "ch_t_32",
    "type": "text",
    "z": 5,
    "x": 463,
@@ -617,7 +667,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_t_30",
+   "id": "ch_t_33",
    "type": "text",
    "z": 5,
    "x": 485,
@@ -631,7 +681,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "t_31",
+   "id": "t_34",
    "type": "text",
    "z": 5,
    "x": 370,
@@ -646,7 +696,7 @@
    "showWhen": "media"
   },
   {
-   "id": "t_32",
+   "id": "t_35",
    "type": "text",
    "z": 5,
    "x": 370,

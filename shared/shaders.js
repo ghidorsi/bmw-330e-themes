@@ -1676,6 +1676,7 @@ void main() {
 
 // The 330e theme's gauge (GLSL ES 1.00): one arc round u_geo (centre x, y, radius, band). Degrees clockwise from 12 o'clock:
 // -120..-80 charging, -80..0 electric, 0..120 up to full power; lit from -80 (no power) to u_a, a needle there, sized with the band. u_on 0: no data.
+const WORD = require('./pieces').WORD;
 const EVGAUGE = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -1684,26 +1685,38 @@ precision mediump float;
 varying vec2 v_uv;
 uniform vec2 u_size;
 uniform vec4 u_geo;
+uniform vec2 u_k;        // where the electric motor alone ends (degrees); 1 on a hybrid
 uniform float u_a;
 uniform float u_on;
+uniform float u_b;       // eBOOST now
 uniform vec3 u_charge;
 uniform vec3 u_ev;
 uniform vec3 u_power;
+uniform vec3 u_boost;
 
 float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
-
+${WORD}
 void main() {
     vec2 d = v_uv * u_size - u_geo.xy;
-    float r = length(d), a = degrees(atan(d.x, -d.y)), px = radians(1.0) * r;
-    float ring = cov(abs(r - u_geo.z) - u_geo.w * 0.5);
-    // the ends and the two gaps, in px along the arc
-    float edge = max(abs(a) - 120.0, 1.2 - min(abs(a), abs(a + 80.0))) * px;
-    vec3 c = a < -80.0 ? u_charge : (a < 0.0 ? u_ev : u_power);
+    float r = length(d), a = degrees(atan(d.x, -d.y)), px = radians(1.0) * r, R = u_geo.z, k = u_geo.w / 44.0;
+    float ring = cov(abs(r - R) - u_geo.w * 0.5);
+    // the ends and the gaps, in px along the arc
+    float edge = max(max(-120.0 - a, a - 90.0), 1.2 - min(abs(a - u_k.x), abs(a + 80.0))) * px;
+    if (u_k.y < 0.5) edge = max(-80.0 - a, a - 90.0) * px;
+    vec3 c = a < -80.0 ? u_charge : (a < u_k.x ? u_ev : u_power);
     float lit = u_a < -80.0 ? step(u_a, a) * step(a, -80.0) : step(-80.0, a) * step(a, u_a);
     float al = ring * cov(edge) * mix(0.34, 1.0, lit * u_on);
+    float be = max(94.0 - a, a - 124.0) * px, bd = max(abs(r - R) - u_geo.w * 0.5, be);
+    if (u_k.y > 0.5 && a > 60.0) {
+        float body = cov(bd), glow = u_b * 0.55 * exp(-max(bd, 0.0) / (9.0 * k)) * step(92.0, a);
+        if (body + glow > al) {
+            c = u_boost; al = max(body * mix(0.3, 1.0, u_b), glow);
+            if (R > 150.0) { float w = body * cov(eboost(vec2((109.0 - a) * radians(1.0) * R, r - R) / 21.0) * 21.0); c = mix(c, mix(vec3(0.62, 0.86, 0.95), vec3(0.01, 0.12, 0.17), u_b), w); al = max(al, w); }
+        }
+    }
     // the needle: a wedge, 18 px wide outside, 8 inside
     float n = radians(u_a), h = dot(d, vec2(sin(n), -cos(n))), s = abs(dot(d, vec2(cos(n), sin(n))));
-    float k = u_geo.w / 44.0, in0 = u_geo.z - u_geo.w * 0.5 - 26.0 * k, out0 = u_geo.z + u_geo.w * 0.5 + 10.0 * k;
+    float in0 = R - u_geo.w * 0.5 - 26.0 * k, out0 = R + u_geo.w * 0.5 + 10.0 * k;
     float w = max(0.45, k) * mix(4.0, 9.0, clamp((h - in0) / (out0 - in0), 0.0, 1.0));
     float body = max(in0 - h, h - out0), nd = u_on * cov(max(s - w, body)), dark = u_on * cov(max(s - w - 5.0 * k, body - 2.0 * k));
     vec3 col = mix(c, vec3(0.0), dark * (1.0 - nd));

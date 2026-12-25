@@ -4,7 +4,12 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 25 2026
 
-- **New theme, Mapa grande (Large map), for the cluster and the HUD:** the Waze map fills the panel under two round gauges with a trail of light. The power gauge has bands for charging, the electric motor and both motors. Sport puts the rev counter in the middle, with a green band at the shift point and a red one from the redline. The other themes are unchanged. Not run in a car yet.
+- **New theme, Mapa grande (Large map), for the cluster and the HUD:** the Waze map fills the panel under two round gauges with a trail of light. The power gauge has bands for charging, the electric motor and both motors. Sport puts the rev counter in the middle, with a green band at the shift point and a red one from the redline. Not run in a car yet.
+- **eBOOST:** eDrive and Mapa grande, in the cluster and the HUD, now show power in % with an eBOOST zone past 100%. It lights up with the accelerator past the click while the electric motor pushes with the engine. The apps read the accelerator's position for this, and only on plug-in hybrids. If the car doesn't answer, the zone stays off. Settings, Power on the eBOOST gauges goes back to hp or kW.
+- **Full power (100%):** the scale starts at BMW's figure and moves up when the car holds more, so it also fits a tuned car. It can be set by hand or forgotten in Settings.
+- **Dois mostradores redrawn:** classic dials with needles, small battery and fuel gauges in them, the battery, wheels and engine still in the middle, and a cream rev counter in Sport with the song. The HUD layout is unchanged.
+- **Fluxo redrawn:** the bands from the battery and the engine end in the total. Charging fills a battery. Sport is unchanged.
+- **Música redrawn:** the speed, and the charge while plugged in, move along a sound wave. Sport is unchanged.
 
 ## Dec 24 2026
 

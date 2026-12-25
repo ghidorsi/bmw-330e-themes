@@ -14,7 +14,7 @@ function theme(name, c, extra) {
         name, fg: p.fg, dim: p.dim, track: p.track, arc: p.H, glow: 0, stripe: false,
         bar: { low: rgb('fg'), mid: [255, 210, 40], high: [255, 59, 48], midAt: 'shift' }, rev: { from: rgb('fg'), to: [255, 210, 40] },
         bg: p.bg, panel: p.tile, line: p.line, head: p.fg, ink: [12, 12, 14, 255], accent: p.H, well: p.bg,
-        acE: p.E, acH: p.H, acS: p.S, acC: px('#4ade80'), ev: p.ev || p.E, gas: p.gas || px('#ffa94d'), charge: px('#4ade80'), chargeFill: px('#22a861'), tile: p.tile,
+        acE: p.E, acH: p.H, acS: p.S, acC: px('#4ade80'), ev: p.ev || p.E, gas: p.gas || px('#ffa94d'), charge: px('#4ade80'), chargeFill: px('#22a861'), eboost: px('#45d4ff'), eboostOff: px('#123a4b'), tile: p.tile,
         dusk: ['fg', 'dim'],              // the text is tinted here: Night colours dim it too
         lights: [[255, 59, 48], rgb('fg'), [255, 210, 40], [102, 178, 255]],
     }, extra ? extra(px) : null);
@@ -25,7 +25,7 @@ const mk = (base, over) => Object.assign({}, base, over);
 
 module.exports = {
     tiles: theme('Blocos', TILES),
-    twin: theme('Dois mostradores', { bg: '#0a0806', fg: '#fbf6ee', dim: '#b9ad9d', line: '#5b5147', track: '#352e27', tile: '#17130f', E: '#5fe0b0', H: '#ffc24a', S: '#ff2f2f' }),
+    twin: theme('Dois mostradores', { bg: '#0a0806', fg: '#fbf6ee', dim: '#b9ad9d', line: '#5b5147', track: '#352e27', tile: '#17130f', E: '#5fe0b0', H: '#ffc24a', S: '#ff2f2f' }, (c) => ({ dialFace: c('#1f1b17'), dialRed: c('#e2261c'), needle: c('#ff5a22'), cream: c('#f6ecd6'), creamInk: c('#17110b'), creamDim: c('#5b4c38'), rust: c('#3d0f09'), dusk: ['fg', 'dim', 'cream'] })),
     shift: theme('Luzes de troca', mk(BLACK, { E: '#54d9ff', H: '#ffcf28', S: '#ff3528' })),
     horizon: theme('Horizonte', { bg: '#04090c', fg: '#f2f8f9', dim: '#9fb0b6', line: '#40535b', track: '#24343a', tile: '#14232a', E: '#86ece4', H: '#8fc4ff', S: '#ff5236' }),
     trip: theme('Viagem', { bg: '#071340', fg: '#f4f6ff', dim: '#aab6e0', line: '#3d4f93', track: '#223374', tile: '#13225c', E: '#7ff0d4', H: '#ffd25e', S: '#ff4a4a' }),

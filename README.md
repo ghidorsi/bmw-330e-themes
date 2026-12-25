@@ -29,7 +29,7 @@ The original themes (GT3, M, Dyno, Rally and the others) are still here. The hol
 
 ## The eDrive theme
 
-This is the default. One arc covers both motors: charging, electric power up to the electric motor's limit at the top, then full power.
+This is the default. One arc covers both motors: charging below 0, the electric motor's share in blue, both motors up to 100%, and the eBOOST zone past that.
 
 <p align="center"><img src="docs/images/phev-theme.png" width="900" alt="The eDrive theme in Electric, Hybrid, Sport and Charging"></p>
 
@@ -37,7 +37,7 @@ This is the default. One arc covers both motors: charging, electric power up to 
 
 The Waze map fills the panel, with the power and speed gauges over it. In Sport the rev counter moves to the middle, with a green band at the shift point. Without a map, the space shows where the power is going.
 
-<p align="center"><img src="docs/images/phev-bigmap.png" width="900" alt="The Large map theme in Electric, Hybrid, Sport and Charging"></p>
+<p align="center"><img src="docs/images/phev-bigmap.png" width="900" alt="The Large map theme in Electric, eBOOST, Sport and Charging, over a drawn map"></p>
 
 The map in these pictures is a stand-in. Waze's own picture is smaller than the panel, so it is enlarged up to 1.8 times. How sharp it looks has not been checked on a car.
 
@@ -50,13 +50,13 @@ The map in these pictures is a stand-in. Waze's own picture is smaller than the 
 | Blocos com mapa | Tiles with map | The same style around the Waze map |
 | Blocos completo | Full tiles | A full wall of tiles, with a G-meter in Sport |
 | Blocos com música | Tiles with music | Tiles around the song |
-| Dois mostradores | Two dials | Classic round dials; Sport puts a large rev counter in the middle |
+| Dois mostradores | Two dials | Classic dials with needles, and small battery and fuel gauges; Sport puts a cream rev counter in the middle |
 | Luzes de troca | Shift lights | A wide segmented arc |
 | Horizonte | Horizon | Thin lines; in Sport the rev counter rises like a sun |
 | Viagem | Trip | A calm blue for long drives, with a G-meter in Sport |
 | Pista | Race track | A race dash, with a 0-100 km/h (or 0-60 mph) timer in Sport |
-| Fluxo | Flow | Battery, wheels and engine; in Sport both motors meet in the middle |
-| Música | Music | The song first; Sport turns the revs into an equalizer |
+| Fluxo | Flow | Bands of power run from the battery and the engine into the total; in Sport both motors meet in the middle |
+| Música | Music | The song first, with the speed on a sound wave; Sport turns the revs into an equalizer |
 | Noite | Night | Red and amber only while driving |
 | Calma | Calm | As little as possible |
 | Anos 80 | The 80s | Seven-segment digits and a stepped rev curve |
@@ -95,6 +95,14 @@ There is no Comfort on a hybrid: Hybrid is the everyday mode. With **Not a hybri
 
 Even with one theme everywhere, the hybrid themes redraw themselves for Electric, Hybrid, Sport and Charging. XtraBoost uses the Sport screen, and Eco Pro and Battery Control use the Hybrid screen, each with its own name shown in most themes.
 
+## eBOOST and full power
+
+The eDrive and Mapa grande themes, and their HUD layouts, have an **eBOOST** zone past 100%, like BMW's own power gauge. It lights up while the accelerator is pressed all the way, past the click, and the electric motor is pushing together with the engine. It goes out when that extra push ends.
+
+- **The click** is not a signal of its own, so the app reads the accelerator's position. The first time you floor it, the app learns how high your pedal goes. Until then, the zone can light a little before the click.
+- **100% is your car's own full power, not BMW's figure.** It starts at BMW's figure and moves up when the car holds more than that, so a tuned car gets the right scale after a few hard pulls. The eBOOST push is left out. You can also set the figure in **Settings, Full power (100%)**, or start over with **Forget the learned full power**.
+- **Prefer hp or kW?** Change **Settings, Power on the eBOOST gauges**.
+
 ## Head-up display
 
 Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear is much larger, next to the revs and the total power. BMW's own speed and signs keep their place.
@@ -104,6 +112,7 @@ Each theme below is shown in Hybrid (left) and Sport (right). In Sport the gear 
 ## What still needs a car
 
 - **Electric power (kW)** has not been confirmed with these apps on any car. The method has been seen working on an X5 45e, in the Redline app. If the car doesn't answer, the reading shows `--`, and so does total power.
+- **eBOOST** needs the accelerator's position and the battery's power. If either one doesn't answer, the zone never lights up. Neither has been confirmed on a car with these apps.
 - **Electric range** is an estimate: the battery charge times the "electric range when full" setting (40 km by default). Set it to your car's own range.
 - **Tyre pressure and temperature** have not been checked on a plug-in hybrid.
 - **Charging** is noticed from the battery's power, so it needs the reading above. Whether the screens stay on while the car charges is also unknown.

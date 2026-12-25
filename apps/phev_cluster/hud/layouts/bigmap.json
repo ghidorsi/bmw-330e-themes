@@ -128,10 +128,10 @@
    "r": 226,
    "hub": 130,
    "start": -120,
-   "sweep": 240,
+   "sweep": 244,
    "signal": "powAngle",
    "min": -120,
-   "max": 120,
+   "max": 124,
    "zero": -80,
    "scales": [
     [
@@ -143,18 +143,17 @@
     ],
     [
      -80,
-     0,
-     2,
+     90,
+     5,
      4
-    ],
-    [
-     0,
-     120,
-     3,
-     3
     ]
    ],
    "color": "acE",
+   "boostZone": [
+    94,
+    124,
+    32
+   ],
    "zones": [
     [
      -120,
@@ -164,13 +163,13 @@
     ],
     [
      -78,
-     -2,
+     "ev",
      "evZ",
      1
     ],
     [
-     2,
-     120,
+     "ev",
+     90,
      "powZ",
      0
     ]
@@ -182,13 +181,13 @@
    "id": "el_t_8",
    "type": "text",
    "z": 5,
-   "x": 151,
-   "y": 404,
+   "x": 132,
+   "y": 299,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark0}}",
    "font": "e_lab",
-   "color": "charge",
+   "color": "fg",
    "align": "center",
    "toggle": "drv=electric",
    "conn": 1
@@ -197,23 +196,8 @@
    "id": "el_t_9",
    "type": "text",
    "z": 5,
-   "x": 132,
-   "y": 299,
-   "w": 70,
-   "h": 38,
-   "text": "0",
-   "font": "e_lab",
-   "color": "fg",
-   "align": "center",
-   "toggle": "drv=electric",
-   "conn": 1
-  },
-  {
-   "id": "el_t_10",
-   "type": "text",
-   "z": 5,
-   "x": 186,
-   "y": 206,
+   "x": 174,
+   "y": 217,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark1}}",
@@ -224,11 +208,11 @@
    "conn": 1
   },
   {
-   "id": "el_t_11",
+   "id": "el_t_10",
    "type": "text",
    "z": 5,
-   "x": 287,
-   "y": 169,
+   "x": 254,
+   "y": 172,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark2}}",
@@ -239,11 +223,11 @@
    "conn": 1
   },
   {
-   "id": "el_t_12",
+   "id": "el_t_11",
    "type": "text",
    "z": 5,
-   "x": 388,
-   "y": 206,
+   "x": 346,
+   "y": 180,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark3}}",
@@ -254,11 +238,11 @@
    "conn": 1
   },
   {
-   "id": "el_t_13",
+   "id": "el_t_12",
    "type": "text",
    "z": 5,
-   "x": 442,
-   "y": 299,
+   "x": 417,
+   "y": 238,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark4}}",
@@ -269,11 +253,11 @@
    "conn": 1
   },
   {
-   "id": "el_t_14",
+   "id": "el_t_13",
    "type": "text",
    "z": 5,
-   "x": 423,
-   "y": 404,
+   "x": 444,
+   "y": 326,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark5}}",
@@ -284,12 +268,12 @@
    "conn": 1
   },
   {
-   "id": "el_t_15",
+   "id": "el_t_14",
    "type": "text",
    "z": 5,
-   "x": 185,
-   "y": 484,
-   "w": 130,
+   "x": 242,
+   "y": 492,
+   "w": 160,
    "h": 38,
    "text": "{{ev:chargeZone}}",
    "font": "e_lab",
@@ -299,37 +283,23 @@
    "conn": 1
   },
   {
-   "id": "el_t_16",
-   "type": "text",
-   "z": 5,
-   "x": 329,
-   "y": 484,
-   "w": 130,
-   "h": 38,
-   "text": "{{L:power}}",
-   "font": "e_lab",
-   "color": "dim",
-   "align": "center",
-   "toggle": "drv=electric",
-   "conn": 1
-  },
-  {
-   "id": "el_t_17",
+   "id": "el_t_15",
    "type": "text",
    "z": 5,
    "x": 207,
    "y": 258,
    "w": 230,
    "h": 38,
-   "text": "{{ev:mode}}",
+   "text": "{{ev:modeB}}",
    "font": "e_lab",
    "color": "dim",
    "align": "center",
+   "boostColor": "eboost",
    "toggle": "drv=electric",
    "conn": 1
   },
   {
-   "id": "el_t_18",
+   "id": "el_t_16",
    "type": "text",
    "z": 5,
    "x": 202,
@@ -344,22 +314,23 @@
    "conn": 1
   },
   {
-   "id": "el_t_19",
+   "id": "el_t_17",
    "type": "text",
    "z": 5,
    "x": 212,
    "y": 392,
    "w": 220,
    "h": 47,
-   "text": "{{ev:totalU}}",
+   "text": "{{ev:totalS}}",
    "font": "e_val",
    "color": "acE",
    "align": "center",
+   "boostColor": "eboost",
    "toggle": "drv=electric",
    "conn": 1
   },
   {
-   "id": "el_gauge_20",
+   "id": "el_gauge_18",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -391,7 +362,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_21",
+   "id": "el_t_19",
    "type": "text",
    "z": 5,
    "x": 1429,
@@ -406,7 +377,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_22",
+   "id": "el_t_20",
    "type": "text",
    "z": 5,
    "x": 1408,
@@ -421,7 +392,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_23",
+   "id": "el_t_21",
    "type": "text",
    "z": 5,
    "x": 1429,
@@ -436,7 +407,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_24",
+   "id": "el_t_22",
    "type": "text",
    "z": 5,
    "x": 1486,
@@ -451,7 +422,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_25",
+   "id": "el_t_23",
    "type": "text",
    "z": 5,
    "x": 1565,
@@ -466,7 +437,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_26",
+   "id": "el_t_24",
    "type": "text",
    "z": 5,
    "x": 1644,
@@ -481,7 +452,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_27",
+   "id": "el_t_25",
    "type": "text",
    "z": 5,
    "x": 1701,
@@ -496,7 +467,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_28",
+   "id": "el_t_26",
    "type": "text",
    "z": 5,
    "x": 1722,
@@ -511,7 +482,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_29",
+   "id": "el_t_27",
    "type": "text",
    "z": 5,
    "x": 1701,
@@ -526,7 +497,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_30",
+   "id": "el_t_28",
    "type": "text",
    "z": 5,
    "x": 1478,
@@ -541,7 +512,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_31",
+   "id": "el_t_29",
    "type": "text",
    "z": 5,
    "x": 1523,
@@ -556,7 +527,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_32",
+   "id": "el_t_30",
    "type": "text",
    "z": 5,
    "x": 90,
@@ -571,7 +542,7 @@
    "conn": 1
   },
   {
-   "id": "el_t_33",
+   "id": "el_t_31",
    "type": "text",
    "z": 5,
    "x": 200,
@@ -586,7 +557,7 @@
    "conn": 1
   },
   {
-   "id": "el_t_34",
+   "id": "el_t_32",
    "type": "text",
    "z": 5,
    "x": 1490,
@@ -601,7 +572,7 @@
    "conn": 3
   },
   {
-   "id": "el_t_35",
+   "id": "el_t_33",
    "type": "text",
    "z": 5,
    "x": 1600,
@@ -616,7 +587,7 @@
    "conn": 3
   },
   {
-   "id": "el_song_36",
+   "id": "el_song_34",
    "type": "evsong",
    "class": "content",
    "z": 2,
@@ -629,7 +600,7 @@
    "conn": 2
   },
   {
-   "id": "el_t_37",
+   "id": "el_t_35",
    "type": "text",
    "z": 5,
    "x": 826,
@@ -646,7 +617,7 @@
    "conn": 2
   },
   {
-   "id": "el_t_38",
+   "id": "el_t_36",
    "type": "text",
    "z": 5,
    "x": 826,
@@ -663,7 +634,7 @@
    "conn": 2
   },
   {
-   "id": "el_bars_39",
+   "id": "el_bars_37",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -719,7 +690,7 @@
    "toggle": "drv=hybrid"
   },
   {
-   "id": "hy_flow_41",
+   "id": "hy_flow_39",
    "type": "p_flow",
    "class": "content",
    "z": 2,
@@ -734,7 +705,7 @@
    "conn": 2
   },
   {
-   "id": "hy_t_42",
+   "id": "hy_t_40",
    "type": "text",
    "z": 5,
    "x": 602,
@@ -750,7 +721,7 @@
    "conn": 2
   },
   {
-   "id": "hy_t_43",
+   "id": "hy_t_41",
    "type": "text",
    "z": 5,
    "x": 850,
@@ -766,7 +737,7 @@
    "conn": 2
   },
   {
-   "id": "hy_t_44",
+   "id": "hy_t_42",
    "type": "text",
    "z": 5,
    "x": 1070,
@@ -782,7 +753,7 @@
    "conn": 2
   },
   {
-   "id": "hy_shade_45",
+   "id": "hy_shade_43",
    "type": "p_shade",
    "class": "content",
    "z": 1,
@@ -802,7 +773,7 @@
    "conn": 2
   },
   {
-   "id": "hy_gauge_46",
+   "id": "hy_gauge_44",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -817,10 +788,10 @@
    "r": 226,
    "hub": 130,
    "start": -120,
-   "sweep": 240,
+   "sweep": 244,
    "signal": "powAngle",
    "min": -120,
-   "max": 120,
+   "max": 124,
    "zero": -80,
    "scales": [
     [
@@ -832,18 +803,17 @@
     ],
     [
      -80,
-     0,
-     2,
+     90,
+     5,
      4
-    ],
-    [
-     0,
-     120,
-     3,
-     3
     ]
    ],
    "color": "acH",
+   "boostZone": [
+    94,
+    124,
+    32
+   ],
    "zones": [
     [
      -120,
@@ -853,13 +823,13 @@
     ],
     [
      -78,
-     -2,
+     "ev",
      "evZ",
      1
     ],
     [
-     2,
-     120,
+     "ev",
+     90,
      "powZ",
      0
     ]
@@ -868,29 +838,14 @@
    "conn": 1
   },
   {
-   "id": "hy_t_47",
-   "type": "text",
-   "z": 5,
-   "x": 151,
-   "y": 404,
-   "w": 70,
-   "h": 38,
-   "text": "{{ev:mark0}}",
-   "font": "e_lab",
-   "color": "charge",
-   "align": "center",
-   "toggle": "drv=hybrid",
-   "conn": 1
-  },
-  {
-   "id": "hy_t_48",
+   "id": "hy_t_45",
    "type": "text",
    "z": 5,
    "x": 132,
    "y": 299,
    "w": 70,
    "h": 38,
-   "text": "0",
+   "text": "{{ev:mark0}}",
    "font": "e_lab",
    "color": "fg",
    "align": "center",
@@ -898,11 +853,11 @@
    "conn": 1
   },
   {
-   "id": "hy_t_49",
+   "id": "hy_t_46",
    "type": "text",
    "z": 5,
-   "x": 186,
-   "y": 206,
+   "x": 174,
+   "y": 217,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark1}}",
@@ -913,11 +868,11 @@
    "conn": 1
   },
   {
-   "id": "hy_t_50",
+   "id": "hy_t_47",
    "type": "text",
    "z": 5,
-   "x": 287,
-   "y": 169,
+   "x": 254,
+   "y": 172,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark2}}",
@@ -928,11 +883,11 @@
    "conn": 1
   },
   {
-   "id": "hy_t_51",
+   "id": "hy_t_48",
    "type": "text",
    "z": 5,
-   "x": 388,
-   "y": 206,
+   "x": 346,
+   "y": 180,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark3}}",
@@ -943,11 +898,11 @@
    "conn": 1
   },
   {
-   "id": "hy_t_52",
+   "id": "hy_t_49",
    "type": "text",
    "z": 5,
-   "x": 442,
-   "y": 299,
+   "x": 417,
+   "y": 238,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark4}}",
@@ -958,11 +913,11 @@
    "conn": 1
   },
   {
-   "id": "hy_t_53",
+   "id": "hy_t_50",
    "type": "text",
    "z": 5,
-   "x": 423,
-   "y": 404,
+   "x": 444,
+   "y": 326,
    "w": 70,
    "h": 38,
    "text": "{{ev:mark5}}",
@@ -973,12 +928,12 @@
    "conn": 1
   },
   {
-   "id": "hy_t_54",
+   "id": "hy_t_51",
    "type": "text",
    "z": 5,
-   "x": 185,
-   "y": 484,
-   "w": 130,
+   "x": 242,
+   "y": 492,
+   "w": 160,
    "h": 38,
    "text": "{{ev:chargeZone}}",
    "font": "e_lab",
@@ -988,37 +943,23 @@
    "conn": 1
   },
   {
-   "id": "hy_t_55",
-   "type": "text",
-   "z": 5,
-   "x": 329,
-   "y": 484,
-   "w": 130,
-   "h": 38,
-   "text": "{{L:power}}",
-   "font": "e_lab",
-   "color": "dim",
-   "align": "center",
-   "toggle": "drv=hybrid",
-   "conn": 1
-  },
-  {
-   "id": "hy_t_56",
+   "id": "hy_t_52",
    "type": "text",
    "z": 5,
    "x": 207,
    "y": 258,
    "w": 230,
    "h": 38,
-   "text": "{{ev:mode}}",
+   "text": "{{ev:modeB}}",
    "font": "e_lab",
    "color": "dim",
    "align": "center",
+   "boostColor": "eboost",
    "toggle": "drv=hybrid",
    "conn": 1
   },
   {
-   "id": "hy_t_57",
+   "id": "hy_t_53",
    "type": "text",
    "z": 5,
    "x": 202,
@@ -1033,22 +974,23 @@
    "conn": 1
   },
   {
-   "id": "hy_t_58",
+   "id": "hy_t_54",
    "type": "text",
    "z": 5,
    "x": 212,
    "y": 392,
    "w": 220,
    "h": 47,
-   "text": "{{ev:totalU}}",
+   "text": "{{ev:totalS}}",
    "font": "e_val",
    "color": "acH",
    "align": "center",
+   "boostColor": "eboost",
    "toggle": "drv=hybrid",
    "conn": 1
   },
   {
-   "id": "hy_gauge_59",
+   "id": "hy_gauge_55",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -1080,7 +1022,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_60",
+   "id": "hy_t_56",
    "type": "text",
    "z": 5,
    "x": 1429,
@@ -1095,7 +1037,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_61",
+   "id": "hy_t_57",
    "type": "text",
    "z": 5,
    "x": 1408,
@@ -1110,7 +1052,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_62",
+   "id": "hy_t_58",
    "type": "text",
    "z": 5,
    "x": 1429,
@@ -1125,7 +1067,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_63",
+   "id": "hy_t_59",
    "type": "text",
    "z": 5,
    "x": 1486,
@@ -1140,7 +1082,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_64",
+   "id": "hy_t_60",
    "type": "text",
    "z": 5,
    "x": 1565,
@@ -1155,7 +1097,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_65",
+   "id": "hy_t_61",
    "type": "text",
    "z": 5,
    "x": 1644,
@@ -1170,7 +1112,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_66",
+   "id": "hy_t_62",
    "type": "text",
    "z": 5,
    "x": 1701,
@@ -1185,7 +1127,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_67",
+   "id": "hy_t_63",
    "type": "text",
    "z": 5,
    "x": 1722,
@@ -1200,7 +1142,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_68",
+   "id": "hy_t_64",
    "type": "text",
    "z": 5,
    "x": 1701,
@@ -1215,7 +1157,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_69",
+   "id": "hy_t_65",
    "type": "text",
    "z": 5,
    "x": 1478,
@@ -1230,7 +1172,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_70",
+   "id": "hy_t_66",
    "type": "text",
    "z": 5,
    "x": 1523,
@@ -1245,7 +1187,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_71",
+   "id": "hy_t_67",
    "type": "text",
    "z": 5,
    "x": 90,
@@ -1260,7 +1202,7 @@
    "conn": 1
   },
   {
-   "id": "hy_t_72",
+   "id": "hy_t_68",
    "type": "text",
    "z": 5,
    "x": 200,
@@ -1275,7 +1217,7 @@
    "conn": 1
   },
   {
-   "id": "hy_t_73",
+   "id": "hy_t_69",
    "type": "text",
    "z": 5,
    "x": 1490,
@@ -1290,7 +1232,7 @@
    "conn": 3
   },
   {
-   "id": "hy_t_74",
+   "id": "hy_t_70",
    "type": "text",
    "z": 5,
    "x": 1600,
@@ -1305,7 +1247,7 @@
    "conn": 3
   },
   {
-   "id": "hy_song_75",
+   "id": "hy_song_71",
    "type": "evsong",
    "class": "content",
    "z": 2,
@@ -1318,7 +1260,7 @@
    "conn": 2
   },
   {
-   "id": "hy_t_76",
+   "id": "hy_t_72",
    "type": "text",
    "z": 5,
    "x": 826,
@@ -1335,7 +1277,7 @@
    "conn": 2
   },
   {
-   "id": "hy_t_77",
+   "id": "hy_t_73",
    "type": "text",
    "z": 5,
    "x": 826,
@@ -1352,7 +1294,7 @@
    "conn": 2
   },
   {
-   "id": "hy_bars_78",
+   "id": "hy_bars_74",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -1408,7 +1350,7 @@
    "toggle": "drv=sport"
   },
   {
-   "id": "sp_flow_80",
+   "id": "sp_flow_76",
    "type": "p_flow",
    "class": "content",
    "z": 2,
@@ -1423,7 +1365,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_81",
+   "id": "sp_t_77",
    "type": "text",
    "z": 5,
    "x": 75,
@@ -1439,7 +1381,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_82",
+   "id": "sp_t_78",
    "type": "text",
    "z": 5,
    "x": 265,
@@ -1455,7 +1397,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_83",
+   "id": "sp_t_79",
    "type": "text",
    "z": 5,
    "x": 435,
@@ -1471,7 +1413,7 @@
    "conn": 1
   },
   {
-   "id": "sp_shade_84",
+   "id": "sp_shade_80",
    "type": "p_shade",
    "class": "content",
    "z": 1,
@@ -1502,7 +1444,7 @@
    "conn": 2
   },
   {
-   "id": "sp_gauge_85",
+   "id": "sp_gauge_81",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -1516,15 +1458,15 @@
    ],
    "r": 262,
    "hub": 158,
-   "start": -120,
-   "sweep": 240,
+   "start": -124,
+   "sweep": 224,
    "signal": "rpm",
    "min": 0,
    "max": "rpm",
    "scales": [
     [
-     -120,
-     120,
+     -124,
+     100,
      "rpm",
      4
     ]
@@ -1532,15 +1474,20 @@
    "color": "acS",
    "needleColor": "acS",
    "shift": true,
+   "boostZone": [
+    106,
+    146,
+    34
+   ],
    "toggle": "drv=sport",
    "conn": 2
   },
   {
-   "id": "sp_t_86",
+   "id": "sp_t_82",
    "type": "text",
    "z": 5,
-   "x": 768,
-   "y": 433,
+   "x": 774,
+   "y": 444,
    "w": 66,
    "h": 47,
    "text": "0",
@@ -1551,11 +1498,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_87",
+   "id": "sp_t_83",
    "type": "text",
    "z": 5,
-   "x": 744,
-   "y": 327,
+   "x": 743,
+   "y": 347,
    "w": 66,
    "h": 47,
    "text": "1",
@@ -1566,11 +1513,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_88",
+   "id": "sp_t_84",
    "type": "text",
    "z": 5,
-   "x": 783,
-   "y": 226,
+   "x": 768,
+   "y": 249,
    "w": 66,
    "h": 47,
    "text": "2",
@@ -1581,11 +1528,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_89",
+   "id": "sp_t_85",
    "type": "text",
    "z": 5,
-   "x": 873,
-   "y": 165,
+   "x": 841,
+   "y": 178,
    "w": 66,
    "h": 47,
    "text": "3",
@@ -1596,11 +1543,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_90",
+   "id": "sp_t_86",
    "type": "text",
    "z": 5,
-   "x": 981,
-   "y": 165,
+   "x": 940,
+   "y": 157,
    "w": 66,
    "h": 47,
    "text": "4",
@@ -1611,11 +1558,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_91",
+   "id": "sp_t_87",
    "type": "text",
    "z": 5,
-   "x": 1071,
-   "y": 226,
+   "x": 1035,
+   "y": 192,
    "w": 66,
    "h": 47,
    "text": "5",
@@ -1626,11 +1573,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_92",
+   "id": "sp_t_88",
    "type": "text",
    "z": 5,
-   "x": 1110,
-   "y": 327,
+   "x": 1098,
+   "y": 272,
    "w": 66,
    "h": 47,
    "text": "6",
@@ -1641,11 +1588,11 @@
    "conn": 2
   },
   {
-   "id": "sp_t_93",
+   "id": "sp_t_89",
    "type": "text",
    "z": 5,
-   "x": 1086,
-   "y": 433,
+   "x": 1108,
+   "y": 373,
    "w": 66,
    "h": 47,
    "text": "7",
@@ -1656,7 +1603,7 @@
    "conn": 2
   },
   {
-   "id": "sp_t_94",
+   "id": "sp_t_90",
    "type": "text",
    "z": 5,
    "x": 860,
@@ -1671,7 +1618,7 @@
    "conn": 2
   },
   {
-   "id": "sp_t_95",
+   "id": "sp_t_91",
    "type": "text",
    "z": 5,
    "x": 810,
@@ -1686,7 +1633,7 @@
    "conn": 2
   },
   {
-   "id": "sp_t_96",
+   "id": "sp_t_92",
    "type": "text",
    "z": 5,
    "x": 885,
@@ -1701,7 +1648,7 @@
    "conn": 2
   },
   {
-   "id": "sp_t_97",
+   "id": "sp_t_93",
    "type": "text",
    "z": 5,
    "x": 860,
@@ -1716,7 +1663,7 @@
    "conn": 2
   },
   {
-   "id": "sp_t_98",
+   "id": "sp_t_94",
    "type": "text",
    "z": 5,
    "x": 1360,
@@ -1731,37 +1678,23 @@
    "conn": 3
   },
   {
-   "id": "sp_t_99",
+   "id": "sp_t_95",
    "type": "text",
    "z": 5,
-   "x": 1572,
-   "y": 149,
-   "w": 170,
-   "h": 50,
-   "text": "{{ev:total}}",
-   "font": "e_sub",
+   "x": 1570,
+   "y": 160,
+   "w": 220,
+   "h": 47,
+   "text": "{{ev:totalS}}",
+   "font": "e_val",
    "color": "fg",
    "align": "right",
+   "boostColor": "eboost",
    "toggle": "drv=sport",
    "conn": 3
   },
   {
-   "id": "sp_t_100",
-   "type": "text",
-   "z": 5,
-   "x": 1744,
-   "y": 166,
-   "w": 46,
-   "h": 38,
-   "text": "{{ev:unit}}",
-   "font": "e_lab",
-   "color": "dim",
-   "align": "right",
-   "toggle": "drv=sport",
-   "conn": 3
-  },
-  {
-   "id": "sp_t_101",
+   "id": "sp_t_96",
    "type": "text",
    "z": 5,
    "x": 1360,
@@ -1776,22 +1709,23 @@
    "conn": 3
   },
   {
-   "id": "sp_t_102",
+   "id": "sp_t_97",
    "type": "text",
    "z": 5,
    "x": 1566,
    "y": 248,
    "w": 224,
    "h": 47,
-   "text": "{{ev:motor}}",
+   "text": "{{ev:motorB}}",
    "font": "e_val",
    "color": "fg",
    "align": "right",
+   "boostColor": "eboost",
    "toggle": "drv=sport",
    "conn": 3
   },
   {
-   "id": "sp_t_103",
+   "id": "sp_t_98",
    "type": "text",
    "z": 5,
    "x": 1360,
@@ -1806,14 +1740,14 @@
    "conn": 3
   },
   {
-   "id": "sp_t_104",
+   "id": "sp_t_99",
    "type": "text",
    "z": 5,
    "x": 1566,
    "y": 336,
    "w": 224,
    "h": 47,
-   "text": "{{ev:engine}}",
+   "text": "{{ev:engineS}}",
    "font": "e_val",
    "color": "fg",
    "align": "right",
@@ -1821,7 +1755,7 @@
    "conn": 3
   },
   {
-   "id": "sp_t_105",
+   "id": "sp_t_100",
    "type": "text",
    "z": 5,
    "x": 1360,
@@ -1836,7 +1770,7 @@
    "conn": 3
   },
   {
-   "id": "sp_t_106",
+   "id": "sp_t_101",
    "type": "text",
    "z": 5,
    "x": 1566,
@@ -1851,7 +1785,7 @@
    "conn": 3
   },
   {
-   "id": "sp_song_107",
+   "id": "sp_song_102",
    "type": "evsong",
    "class": "content",
    "z": 2,
@@ -1864,7 +1798,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_108",
+   "id": "sp_t_103",
    "type": "text",
    "z": 5,
    "x": 186,
@@ -1881,7 +1815,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_109",
+   "id": "sp_t_104",
    "type": "text",
    "z": 5,
    "x": 186,
@@ -1898,7 +1832,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_110",
+   "id": "sp_t_105",
    "type": "text",
    "z": 5,
    "x": 90,
@@ -1913,7 +1847,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_111",
+   "id": "sp_t_106",
    "type": "text",
    "z": 5,
    "x": 200,
@@ -1928,7 +1862,7 @@
    "conn": 1
   },
   {
-   "id": "sp_t_112",
+   "id": "sp_t_107",
    "type": "text",
    "z": 5,
    "x": 1490,
@@ -1943,7 +1877,7 @@
    "conn": 3
   },
   {
-   "id": "sp_t_113",
+   "id": "sp_t_108",
    "type": "text",
    "z": 5,
    "x": 1600,
@@ -1958,7 +1892,29 @@
    "conn": 3
   },
   {
-   "id": "sp_bars_114",
+   "id": "sp_bars_109",
+   "type": "p_bars",
+   "class": "content",
+   "z": 2,
+   "x": 1356,
+   "y": 208,
+   "w": 438,
+   "h": 24,
+   "bar": 12,
+   "bars": [
+    {
+     "x": 1360,
+     "w": 430,
+     "color": "fg",
+     "signal": "totKwPct",
+     "max": 100
+    }
+   ],
+   "toggle": "drv=sport",
+   "conn": 3
+  },
+  {
+   "id": "sp_bars_110",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -1981,7 +1937,7 @@
    "conn": 3
   },
   {
-   "id": "sp_bars_115",
+   "id": "sp_bars_111",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -2004,7 +1960,7 @@
    "conn": 3
   },
   {
-   "id": "sp_bars_116",
+   "id": "sp_bars_112",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -2027,7 +1983,7 @@
    "conn": 3
   },
   {
-   "id": "sp_bars_117",
+   "id": "sp_bars_113",
    "type": "p_bars",
    "class": "content",
    "z": 2,
@@ -2073,7 +2029,7 @@
    "toggle": "drv=charge"
   },
   {
-   "id": "ch_shade_119",
+   "id": "ch_shade_115",
    "type": "p_shade",
    "class": "content",
    "z": 1,
@@ -2092,7 +2048,7 @@
    "conn": 2
   },
   {
-   "id": "ch_gauge_120",
+   "id": "ch_gauge_116",
    "type": "p_gauge",
    "class": "content",
    "z": 2,
@@ -2124,7 +2080,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_121",
+   "id": "ch_t_117",
    "type": "text",
    "z": 5,
    "x": 293,
@@ -2139,7 +2095,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_122",
+   "id": "ch_t_118",
    "type": "text",
    "z": 5,
    "x": 272,
@@ -2154,7 +2110,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_123",
+   "id": "ch_t_119",
    "type": "text",
    "z": 5,
    "x": 279,
@@ -2169,7 +2125,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_124",
+   "id": "ch_t_120",
    "type": "text",
    "z": 5,
    "x": 314,
@@ -2184,7 +2140,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_125",
+   "id": "ch_t_121",
    "type": "text",
    "z": 5,
    "x": 369,
@@ -2199,7 +2155,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_126",
+   "id": "ch_t_122",
    "type": "text",
    "z": 5,
    "x": 437,
@@ -2214,7 +2170,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_127",
+   "id": "ch_t_123",
    "type": "text",
    "z": 5,
    "x": 505,
@@ -2229,7 +2185,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_128",
+   "id": "ch_t_124",
    "type": "text",
    "z": 5,
    "x": 560,
@@ -2244,7 +2200,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_129",
+   "id": "ch_t_125",
    "type": "text",
    "z": 5,
    "x": 595,
@@ -2259,7 +2215,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_130",
+   "id": "ch_t_126",
    "type": "text",
    "z": 5,
    "x": 602,
@@ -2274,7 +2230,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_131",
+   "id": "ch_t_127",
    "type": "text",
    "z": 5,
    "x": 581,
@@ -2289,7 +2245,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_132",
+   "id": "ch_t_128",
    "type": "text",
    "z": 5,
    "x": 340,
@@ -2304,7 +2260,7 @@
    "conn": 1
   },
   {
-   "id": "ch_t_133",
+   "id": "ch_t_129",
    "type": "text",
    "z": 5,
    "x": 1015,
@@ -2319,7 +2275,7 @@
    "conn": 2
   },
   {
-   "id": "ch_t_134",
+   "id": "ch_t_130",
    "type": "text",
    "z": 5,
    "x": 910,
@@ -2334,7 +2290,7 @@
    "conn": 2
   },
   {
-   "id": "ch_t_135",
+   "id": "ch_t_131",
    "type": "text",
    "z": 5,
    "x": 901,
@@ -2349,7 +2305,7 @@
    "conn": 2
   },
   {
-   "id": "ch_t_136",
+   "id": "ch_t_132",
    "type": "text",
    "z": 5,
    "x": 1320,
@@ -2364,7 +2320,7 @@
    "conn": 3
   },
   {
-   "id": "ch_t_137",
+   "id": "ch_t_133",
    "type": "text",
    "z": 5,
    "x": 1311,
@@ -2379,7 +2335,7 @@
    "conn": 3
   },
   {
-   "id": "ch_t_138",
+   "id": "ch_t_134",
    "type": "text",
    "z": 5,
    "x": 910,
@@ -2394,7 +2350,7 @@
    "conn": 2
   },
   {
-   "id": "ch_t_139",
+   "id": "ch_t_135",
    "type": "text",
    "z": 5,
    "x": 901,
@@ -2409,7 +2365,7 @@
    "conn": 2
   },
   {
-   "id": "ch_t_140",
+   "id": "ch_t_136",
    "type": "text",
    "z": 5,
    "x": 1320,
@@ -2424,7 +2380,7 @@
    "conn": 3
   },
   {
-   "id": "ch_t_141",
+   "id": "ch_t_137",
    "type": "text",
    "z": 5,
    "x": 1311,
@@ -2463,7 +2419,7 @@
    "stripRow": "r"
   },
   {
-   "id": "t_142",
+   "id": "t_138",
    "type": "text",
    "z": 5,
    "x": 130,
@@ -2478,7 +2434,7 @@
    "conn": 1
   },
   {
-   "id": "t_143",
+   "id": "t_139",
    "type": "text",
    "z": 5,
    "x": 1660,

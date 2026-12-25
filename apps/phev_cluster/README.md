@@ -14,11 +14,12 @@ Every theme fills the cluster and shows its own clock, range and outside tempera
 
 For a plug-in hybrid, in Portuguese (English and Spanish in Settings). Made by `tools/gen_e330.py`; values in `shared/ev.js`.
 
-- **Middle:** one arc for both motors: charging, electric power up to the electric motor's limit at the top, then full power.
+- **Middle:** one arc for both motors: charging, the electric motor's share, both motors up to 100%, then the eBOOST zone. It lights up with the accelerator past the click while the electric motor pushes with the engine.
+- **100%** is the most power the car has held (it starts at BMW's figure), or the one picked in Settings, Full power (100%). Settings, Power on the eBOOST gauges shows hp or kW instead of %. Mapa grande uses the same scale.
 - **Electric:** battery, electric range and kW. **Hybrid:** what each motor gives, and the gear. **Sport:** big gear, total power, shift lights. **Plugged in:** a big battery with the time left.
 - **Right:** the Waze map when it is on, else total power; the song's title and artist.
 - **Settings, Car** sets the power gauges' scale: 330e, 530e, X3 30e; 545e, 745e; X5 45e; or Not a hybrid (the engine alone, electric readings show `--`).
-- **Not checked on a car yet:** the battery's power reading (Redline's, seen on an X5 45e). Electric range is an estimate: charge x the "electric range when full" setting.
+- **Not checked on a car yet:** the accelerator's position, which eBOOST needs, and the battery's power reading (Redline's, seen on an X5 45e). Electric range is an estimate: charge x the "electric range when full" setting.
 
 ### The other plug-in hybrid themes
 

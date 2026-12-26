@@ -331,6 +331,7 @@ class ClusterRender extends EventEmitter {
             this.instances = ev.instances === 1;   /* takes a part's instances above 1 */
             this.cubeMaps = ev.cube === 1;   /* takes cube map assets */
             this.values = ev.values === 1;   /* takes shared values (value(), link()) */
+            this.glides = ev.scene_anim !== undefined;   /* 0.8.9 on: frees the animations that were replaced (glide.js) */
             this.sceneAnim = ev.scene_anim === 1;   /* takes --play and --skip edit lines */
             this.texts = ev.text === 1;   /* takes fonts and text layers (font(), text()) */
             this.overOrder = ev.over_order === 1;   /* takes a scene's over_order */

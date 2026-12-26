@@ -47,7 +47,7 @@ mgu.run({
                 what: 'cluster',
                 look: { name: 'Themes', tags: { e330: 'híbrido plug-in', bigmap: 'mapa na tela toda', tiles: 'blocos · tendência', tiles_map: 'blocos · mapa', tiles_full: '12 blocos', tiles_song: 'blocos · música', twin: 'ponteiros · mapa', shift: 'arco de luzes', horizon: 'linha · mapa', trip: 'mapa · autonomia', circuit: 'marcha · luzes', flow: 'fluxo de energia', music: 'capa · música', night: 'vermelho noturno', eighties: 'digital', blades: 'lâminas · mapa', vinyl: 'disco', road: 'estrada', tape: 'fita', eclipse: 'mapa redondo', mycar: 'carro · pneus', calm: 'só o necessário', gt3: 'race dash', m: 'M8 style', mview: 'M3 / M5 look', vector: 'music panel', sport: 'Live Cockpit', minimal: 'just the speed', track: 'tyres + temps', drag: '0-60 timer', rally: 'rev arc · G-meter', retro80s: '80s digital', cruise: 'calm · trip', dyno: 'safety tiles', ribbon: 'calm' } },
                 tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'gmeter', 'settings'],
-                settings: ['language', 'carKind', 'powerShow', 'fullPower', 'powerForget', 'evRangeFull', 'units', 'tempUnits', 'pressureUnits', 'powerUnits', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'cameraNotch', 'keepStrip', 'autoStart', 'demo'],
+                settings: ['language', 'carKind', 'powerShow', 'fullPower', 'powerForget', 'evRangeFull', 'units', 'tempUnits', 'pressureUnits', 'powerUnits', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'smoothGauges', 'nightDim', 'cameraNotch', 'keepStrip', 'autoStart', 'demo'],
                 // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
                 modeCheck: ['HMI', 'MDrive', 'Engine', 'Sport2'],
         }]);
@@ -55,7 +55,7 @@ mgu.run({
                 what: 'HUD',
                 look: { name: 'Layouts', tags: { e330: 'híbrido plug-in', bigmap: 'ponteiro de luz', tiles: 'blocos', twin: 'ponteiro', shift: 'arco de luzes', horizon: 'linha', trip: 'meio arco', circuit: 'marcha · luzes', flow: 'fluxo de energia', music: 'capa · música', night: 'vermelho noturno', calm: 'só o número', eighties: 'digital', blades: 'lâminas', vinyl: 'disco', road: 'estrada', tape: 'fita', eclipse: 'anel de luz', mycar: 'carro', daily: 'gear · clock · oil', sport: 'rev bar · temps · boost', redline: 'shift lights · shift score', minimal: 'round BMW speed', shiftonly: 'lights · gear', boost: 'boost · peak', warmup: 'oil · coolant · intake', track: 'lights · G-meter', cruise: 'range · trip', retro: 'amber digital', mview: 'rev band · km/h', vector: 'lights · now playing' } },
                 tabs: ['look', 'readouts', 'position', 'colours', 'alerts', 'gmeter', 'settings'],
-                settings: ['language', 'carKind', 'powerShow', 'fullPower', 'powerForget', 'evRangeFull', 'units', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showClock', 'showOil', 'showCoolant', 'showBoost', 'autoStart', 'demo'],
+                settings: ['language', 'carKind', 'powerShow', 'fullPower', 'powerForget', 'evRangeFull', 'units', 'clock', 'timeZone', 'tankLitres', 'redline', 'shiftBefore', 'coldGuard', 'showClock', 'showOil', 'showCoolant', 'showBoost', 'smoothGauges', 'autoStart', 'demo'],
                 // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
                 modeCheck: ['HMI', 'MDrive', 'Sport2'],
         }]);

@@ -188,6 +188,8 @@
       let entry = l.uniforms[base] || l.uniforms[info.name];
       let v = entry ? entry.v : null;
       if (info.name === 'u_time' && l.time) v = [t / 1000];
+      const an = Object.values(l.anims || {}).find((a) => a.name === base);
+      if (an) { v = animAt(an, Date.now()); entry = null; }
       if (!v || !u) continue;
       const width = { [gl.FLOAT]: 1, [gl.FLOAT_VEC2]: 2, [gl.FLOAT_VEC3]: 3, [gl.FLOAT_VEC4]: 4, [gl.FLOAT_MAT4]: 16 }[info.type];
       if (!width) continue;
@@ -309,9 +311,18 @@
   if (/[?&]only=1/.test(location.search)) document.body.classList.add('only');
   if (/[?&]backdrop=1/.test(location.search)) document.getElementById('road').checked = true;
   if (/[?&]car=0/.test(location.search)) document.getElementById('carview').checked = false;
+  /* an animation's value now: the renderer plays its keys by itself, the last one holds */
+  function animAt(a, now) {
+    const K = a.keys, end = K[K.length - 1][0], t = a.loop && end ? (now - a.t0) % end : now - a.t0;
+    let i = 0;
+    while (i < K.length - 1 && K[i + 1][0] <= t) i++;
+    if (i === K.length - 1 || a.step || t <= K[0][0]) return K[i].slice(1);
+    const f = (t - K[i][0]) / (K[i + 1][0] - K[i][0]);
+    return K[i].slice(1).map((v, n) => v + (K[i + 1][n + 1] - v) * f);
+  }
   let frames = 0, lastFpsT = performance.now();
   function frame(t) {
-    const animated = scene.some((l) => l.kind === 'effect' && l.time);
+    const animated = scene.some((l) => l.kind === 'effect' && (l.time || Object.values(l.anims || {}).some((a) => a.loop || Date.now() - a.t0 < a.keys[a.keys.length - 1][0] + 50)));
     if (dirty || animated) {
       dirty = false;
       ctx.clearRect(0, 0, VW, VH);

@@ -3,7 +3,7 @@
  * health.js - how the app has been doing on the car: what the page's Settings tab shows under "Diagnostics" (page.js), to be
  * photographed after a drive. Counted in memory only: nothing is stored or sent, and a restart starts it over.
  *
- *   minutes   the last KEEP minutes, newest first: { at, cluster, hud (updates/s), busy (% of the time on the cluster's updates),
+ *   minutes   the last KEEP minutes, newest first: { at, glide (smooth gauges on: fewer updates are meant), cluster, hud (updates/s), busy (% of the time on the cluster's updates),
  *             cpu (% of one processor core, the whole app), mb, kbs (sent to cluster-render, KB/s), kmh (the highest speed) }
  *   reads     what the app asks the car's units for: { ok, miss, at, gap (the longest wait after a miss, ms), why }
  *   cover     the song's cover: { from, bytes, ms (to draw it), wait (after the song's title, ms), error }

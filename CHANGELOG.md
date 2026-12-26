@@ -4,6 +4,13 @@ Newest first. Dates are when the build was pushed.
 
 ## Dec 26 2026
 
+- **PHEV Cluster + HUD 0.2.2: smooth gauges.** Tested on the bench only.
+  - Needles, bars, arcs, bands and moving dashes in the themes and HUD layouts are now moved by cluster-render itself between two readings (its `animate` op), at the display's own rate, instead of stepping each time the app sends a value. On a simulated 60 Hz display the 330e theme's needle stood still in 2 % of the pictures while it should move, 53 % before, with the same delay (150 ms) and a third of the messages.
+  - Figures, shift lights, segmented rev bars, the G-meter and the Vector theme's small rings and bars change as before.
+  - **Smooth gauges** in Settings (on by default) turns it off. It needs cluster-render 0.8.9 or newer: an older one kept every finished animation in memory, so there the gauges stay as they were.
+  - With it on, the app updates the cluster about 15 times a second (20 where lights or segments switch), because the pictures in between no longer come from the app. **Diagnostics** shows that lower number.
+  - The idea comes from bimmer-lab/apps pull request 41 (supercrossed) and Drake1804's Meridian. The code here is our own.
+
 - **PHEV Cluster + HUD 0.2.1: bars that vanished, slow covers, jerky gauges.** From a drive with 0.2.0. Tested on the bench only.
   - **Bars that vanished while driving:** electric power, total power, battery charge and boost are asked from the car's units, and a few seconds without an answer emptied their bars. Charge now keeps its last reading for 10 minutes, electric power for 15 seconds and boost for 10. The total power gauge shows the engine's part while the battery's reading is missing. One question that hangs no longer holds up the others for 10 seconds, 2 at most.
   - **Electric driving with the heater or air conditioning on:** the draw learned while standing could take the whole electric bar away. With the engine off it now takes at most half.

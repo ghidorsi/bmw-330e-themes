@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/images/phev-modes-horizon.png" width="900" alt="The Horizonte theme in Electric, Hybrid, Sport and Charging"></p>
 
-> **First drive done, fixes not yet.** Version 0.1.0 ran in a 2022 330e and showed several faults: missing drawings, dark boxes, the album in place of the song's title, and air conditioning counted as the electric motor. Version 0.2.0 fixed those, but on the road bars dropped out, covers came late and the gauges were not smooth. Version 0.2.1 is meant to fix that and has only run on the test bench. The pictures are from the bench, with made-up values.
+> **First drive done, fixes not yet.** Version 0.1.0 ran in a 2022 330e and showed several faults: missing drawings, dark boxes, the album in place of the song's title, and air conditioning counted as the electric motor. Version 0.2.0 fixed those, but on the road bars dropped out, covers came late and the gauges were not smooth. Versions 0.2.1 and 0.2.2 are meant to fix that and have only run on the test bench. The pictures are from the bench, with made-up values.
 
 ## Which cars
 

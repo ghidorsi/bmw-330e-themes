@@ -148,7 +148,7 @@ function sceneMeta() {
         key: l.key, conn: l.conn, ref: l.ref, app: l.app, kind: l.kind, target: l.target,
         class: l.class, z: l.z, x: l.x, y: l.y, w: l.w, h: l.h, visible: l.visible, opacity: l.opacity,
         sx: l.sx, sy: l.sy, px: l.px, py: l.py, rotate: l.rotate,
-        exclusive: l.exclusive, iw: l.iw, ih: l.ih, fs: l.fs, time: l.time, uniforms: l.uniforms, binds: l.binds, format: l.format,
+        exclusive: l.exclusive, iw: l.iw, ih: l.ih, fs: l.fs, time: l.time, uniforms: l.uniforms, anims: l.anims, binds: l.binds, format: l.format,
         state: l.state, reason: l.reason, warnings: l.kind === 'asset' ? [] : layerWarnings(l),
     }));
 }
@@ -250,7 +250,7 @@ const renderServer = net.createServer((sock) => {
             st.app = m.app || '?';
             if (m.proto !== 1) bad('hello proto ' + m.proto + ', service speaks 1');
             log('info', 'renderer: hello from ' + st.app + ' (proto ' + m.proto + ')');
-            writeEv(sock, Object.assign({ ev: 'hello', backend: 'bench', targets: Object.keys(TARGETS).join(',') }, HOST_LAYERS ? { host_layers: 1, host_layout: 1 } : {}));
+            writeEv(sock, Object.assign({ ev: 'hello', backend: 'bench', targets: Object.keys(TARGETS).join(','), scene_anim: 1 }, HOST_LAYERS ? { host_layers: 1, host_layout: 1 } : {}));
             return;
         }
         if (!st.hello) return bad(m.op + ' before hello');
@@ -377,6 +377,17 @@ const renderServer = net.createServer((sock) => {
                 sceneChanged();
                 return;
             }
+            case 'animate': {      // PROTOCOL.md "Animations": uniforms of effect layers only, linear or step; the page plays them
+                if (!l || l.kind !== 'effect' || m.property !== 'uniform') return refuse('animate', m.ref, 'the bench plays uniforms of effect layers only');
+                const keys = String(m.keys).trim().split(/\s+/).map((k) => [Number(k.split(':')[0])].concat(String(k.split(':')[1]).split(',').map(Number)));
+                if (!(m.anim >= 1) || !m.name || keys.length > 256 || keys.some((k) => k.length !== keys[0].length || [2, 4, 5].indexOf(k.length) < 0 || k.some((n) => !isFinite(n)))) return refuse('animate', m.ref, 'bad keys "' + m.keys + '"');
+                l.anims = Object.assign({}, l.anims, { [m.anim]: { name: m.name, keys, loop: !!m.loop, step: m.interp === 'step', t0: Date.now() } });
+                sceneChanged();
+                return;
+            }
+            case 'stop':
+                if (l && l.anims) { delete l.anims[m.anim]; sceneChanged(); }
+                return;
             case 'status':
                 const conns = new Set(Array.from(layers.values()).map((l) => l.conn)).size;
                 const assets = layers.size - layerCount();

@@ -700,7 +700,7 @@ class Page {
         const L = [14, 160, 230, 325, 410, 495, 612];
         cells(CX, top + 26, L, ['Minute', 'Cluster', 'HUD', 'Drawing', 'CPU', 'Memory', 'Sent'], C.label, true);
         const step = Math.min(26, (h - 70) / 12);
-        hl.minutes.forEach((r, i) => cells(CX, top + 26 + (i + 1) * step, L, [ago(r.at) + ' · ' + r.kmh + ' km/h', num(r.cluster, 1), num(r.hud, 1), num(r.busy) + ' %', num(r.cpu) + ' %', r.mb + ' MB', r.kbs + ' KB/s'], r.cluster < 18 ? '#ffb020' : C.text));
+        hl.minutes.forEach((r, i) => cells(CX, top + 26 + (i + 1) * step, L, [ago(r.at) + ' · ' + r.kmh + ' km/h', num(r.cluster, 1), num(r.hud, 1), num(r.busy) + ' %', num(r.cpu) + ' %', r.mb + ' MB', r.kbs + ' KB/s'], r.cluster < (r.glide ? 13 : 18) ? '#ffb020' : C.text));
         if (!hl.minutes.length) cv.text('The first minute is still being counted', CX + 14, top + 26 + step, 15, C.dim, { literal: true });
         cv.text('Version ' + ver + ' · running ' + ago(hl.born) + ' · Node ' + process.version, CX + 14, bottom - 20, 15, C.dim, { literal: true });
         // right: the car's units

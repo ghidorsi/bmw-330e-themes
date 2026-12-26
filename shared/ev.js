@@ -227,7 +227,7 @@ class Ev {
         this.t = now;
         const m = isNum(kw) ? this._motorOf(kw, dt) : null;
         if (m === null) this.kwF = null;
-        else { this.kwF = isNum(this.kwF) ? this.kwF + (m - this.kwF) * (1 - Math.exp(-dt / 250)) : m; if (!m && Math.abs(this.kwF) < 0.3) this.kwF = 0; }
+        else { this.kwF = isNum(this.kwF) ? this.kwF + (m - this.kwF) * (1 - Math.exp(-dt / (this.hud._glides && this.hud._glides() ? 150 : 250))) : m; if (!m && Math.abs(this.kwF) < 0.3) this.kwF = 0; }
         if (isNum(kw) && kw < 0 && d.speed > 2 && !d.demo) this.regenKwh += -kw * dt / 3600000;
         this.boost = this._boostNow(now);
         this._learn(now);

@@ -289,6 +289,7 @@ const lang = require('./lang');                    // the words of a theme, by t
 const pieces = require('./pieces');                // the plug-in hybrid themes' building blocks (types p_...)
 const Ev = require('./ev');                        // a plug-in hybrid's electric side
 const Health = require('./health');
+const glide = require('./glide');
 const Media = require('./media');                  // the song and its cover
 const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
@@ -305,6 +306,7 @@ const SHEET_AREA_FRAC = 4;       // the first sheet size limit: 1/4 of the targe
 const TICK_MS = 50;              // 20 Hz: shift bar and gauges, unless the head unit has time for more or for less:
 const PACES = [33, 50, 80]; // ms between two ticks. BUSY: slower when a tick and its delay take this share of it, faster under IDLE
 const BUSY = 0.7, IDLE = 0.2, FASTER_AFTER_MS = 8000;
+const STEPPED = ['lights', 'shiftbar', 'revarc', 'segbar', 'gmeter', 'ribbon', 'revbar', 'mtach'];     // widgets that switch or flash (_beat)
 const TIGHT_WASTE = 2.5, TIGHT_LAYERS = [19, 8];     // the cluster's layers, the HUD's: 32 in all for every app together
 const PERF_LOG_MS = 60000;
 const MAP_FPS = [15, 20];        // while the map shows in the theme: its pictures a second at most (a big window, a small one), so the gauges' own pixels get through
@@ -1075,12 +1077,13 @@ class HudApp {
                 if (this.leader) this.health.hud = P.n / s;
                 else {
                     const sent = [this].concat(this.followers).reduce((a, h) => a + h.clients.reduce((b, c) => b + (c.sock ? c.sock.bytesWritten || 0 : 0), 0), 0);
-                    this.health.minute({ cluster: P.n / s, busy: P.busy / s / 10, cpu: (u.user + u.system) / s / 10000, mb: Math.round(process.memoryUsage().rss / 1048576) }, sent, s);
+                    this.health.minute({ glide: this._glides(), cluster: P.n / s, busy: P.busy / s / 10, cpu: (u.user + u.system) / s / 10000, mb: Math.round(process.memoryUsage().rss / 1048576) }, sent, s);
                 }
                 this.log.info('pace: ' + (P.n / s).toFixed(1) + ' updates/s, ' + (P.busy / s / 10).toFixed(0) + ' % of the time on them' + (this.leader ? '' : '; the app uses ' + ((u.user + u.system) / s / 10000).toFixed(0) + ' % of a processor core, ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB'));
                 P.n = 0; P.busy = 0; P.at = t1; P.cpu = process.cpuUsage();
             }
-            P.due = Math.max(t1 + 5, t0 + P.ms - Math.min(late, 5));
+            const ms = this._glides() ? Math.max(P.ms, this._beat()) : P.ms;
+            P.due = Math.max(t1 + 5, t0 + ms - Math.min(late, 5));
             if (!this.stopped) this.tickTimer = setTimeout(run, P.due - t1);
         };
         this.stopped = false;
@@ -2074,7 +2077,7 @@ class HudApp {
         if (this._vehKeep()) return;
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
         this.placed = [];
-        this.widgets.clear();
+        this.widgets.clear(); this.stepped = null;
         this.navShown = false;           // the nav widget shows a turn ("navHide" texts are empty then)
         this.sheets = [];
         this.pixelBytes = 0;
@@ -2777,18 +2780,27 @@ class HudApp {
     }
 
     /** BMW-like tach: a 120 ms filter, and a readout that moves in 50 rpm steps, only by 40 rpm or more. */
+    /** The setting "smoothGauges": needles and bars are moved by the service (glide.js). Only one that frees finished animations
+     *  (0.8.9 on, known by its hello's scene_anim). */
+    _glides() { return !!(this.client && this.client.glides) && this.setting('smoothGauges') !== false; }
+    /** ms between two ticks at the least while things glide: a value goes out every tick, what switches in steps (lights, segments) needs more. */
+    _beat() {
+        if (this.stepped === null) { this.stepped = false; this.widgets.forEach((x) => { if (STEPPED.indexOf(x.w.type) >= 0) this.stepped = true; }); }
+        return this.stepped ? 50 : 65;
+    }
+
     _smoothRpm(now) {
         const test = this._testRpm(now);
         const raw = isNum(test) ? test : this.car.data().rpm;
         const dt = this.lastTickT ? Math.min(500, now - this.lastTickT) : 0;
         this.lastTickT = now;
         if (!isNum(raw)) { this.rpmF = null; this.rpmShown = null; return; }
-        this.rpmF = isNum(this.rpmF) ? this.rpmF + (raw - this.rpmF) * (1 - Math.exp(-dt / 120)) : raw;
+        this.rpmF = isNum(this.rpmF) ? this.rpmF + (raw - this.rpmF) * (1 - Math.exp(-dt / (this._glides() ? 50 : 120))) : raw;
         if (!isNum(this.rpmShown) || Math.abs(this.rpmF - this.rpmShown) >= 40) this.rpmShown = Math.max(0, Math.round(this.rpmF / 50) * 50);
     }
 
     _update(x, now, force) {
-        const w = x.w;
+        const w = x.w, own = this._glides();
         if (pieces.TYPES[w.type]) pieces.update(x, this, now);
         else if (w.type === 'atext') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
@@ -2917,11 +2929,12 @@ class HudApp {
         } else if (w.type === 'ribbon') {
             const rpm = this._raw('rpm');
             const v = isNum(rpm) ? Math.min(1, Math.max(0, rpm / this._barMax())) : 0;
-            const q = Math.round(v * 400) / 400;                    // 400 steps along the line: smooth, few messages
+            const q = own ? 0 : Math.round(v * 400) / 400;                    // 400 steps along the line: smooth, few messages
+            if (own) glide.to(x, 'u_value', [v], now, 0.001);
             const key = q + (this.flash ? 'f' : '');
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_value', [q]);
+            if (!own) x.c.uniform(x.ref, 'u_value', [q]);
             x.c.uniform(x.ref, 'u_flash', [this.flash ? 1 : 0]);
         } else if (w.type === 'shiftbar' || w.type === 'revarc') {
             const rpm = this._raw('rpm');
@@ -2944,17 +2957,19 @@ class HudApp {
             let raw = sig ? this._raw(sig) : null;
             if (ab && isNum(raw)) raw = Math.abs(raw);
             const v = isNum(raw) && mx !== mn ? Math.min(1, Math.max(0, (raw - mn) / (mx - mn))) : 0;
+            if (own) glide.to(x, 'u_value', [v], now, 0.001);
+            if (own && !w.peak) return;
             const q = Math.round(v * 200) / 200;
             const pk = w.peak ? this._peakHold(x, q, now, w.peak) : -1;
             const key = q + '|' + pk;
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_value', [q]);
+            if (!own) x.c.uniform(x.ref, 'u_value', [q]);
             if (w.peak) x.c.uniform(x.ref, 'u_peak', [pk > q ? pk : -1]);
         } else if (w.type === 'sdash') {
             const us = this.setting('units') === 'us';
             const sp = this._raw('speed'), rpm = this._raw('rpm'), fuel = this._raw('fuel'), oil = this._raw('oil');
-            const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 500) / 500;
+            const q = (v) => (own ? clamp01(v) : Math.round(clamp01(v) * 500) / 500);
             const vals = [
                 q(isNum(sp) ? scaleFrac(us ? sp * 0.621371 : sp, SPEED_SCALE[us ? 'us' : 'metric']) : 0),
                 q(isNum(rpm) ? rpm / (w.rpmMax || 8000) : 0),
@@ -2965,8 +2980,17 @@ class HudApp {
             if (w.road) {
                 const now = Date.now(), dt = x.roadT ? Math.min(1, (now - x.roadT) / 1000) : 0;
                 x.roadT = now;
-                x.roadPhase = ((x.roadPhase || 0) + (isNum(sp) ? Math.max(0, sp) / 3.6 : 0) * dt / ROAD_DASH_M) % 1;
-                vals.push(Math.round(x.roadPhase * 64) / 64);
+                x.roadPhase = ((x.roadPhase || 0) + (isNum(sp) ? Math.max(0, sp) / 3.6 : 0) * dt / ROAD_DASH_M) % (own ? 16 : 1);
+                vals.push(own ? x.roadPhase : Math.round(x.roadPhase * 64) / 64);
+            }
+            if (own) {
+                ['u_speed', 'u_rpm', 'u_fuel', 'u_oil'].forEach((n, i) => glide.to(x, n, [vals[i]], now, 0.001));
+                if (w.road) { const g = x.glides.u_road; glide.to(x, 'u_road', [w.road[0], w.road[1], vals[4], 1], now, [0, 0, 0.005, 0], !!g && Math.abs(vals[4] - g.b[2]) > 2); }
+                return;
+            }
+            if (own) {
+                ['u_speed', 'u_rpm', 'u_fuel', 'u_oil'].forEach((n, i) => glide.to(x, n, [vals[i]], now, 0.001));
+                return;
             }
             const key = vals.join('|');
             if (!force && key === x.last) return;
@@ -2977,12 +3001,13 @@ class HudApp {
             x.c.uniform(x.ref, 'u_fuel', [vals[2]]);
             x.c.uniform(x.ref, 'u_oil', [vals[3]]);
         } else if (w.type === 'evgauge') {
-            const a = this._raw('powAngle'), v = isNum(a) ? Math.round(a * 4) / 4 : null, key = v + '|' + this.ev.boost + '|' + this.ev.raw('evEnd');
+            const a = this._raw('powAngle'), v = isNum(a) ? Math.round(a * 4) / 4 : null, key = (own ? isNum(a) : v) + '|' + this.ev.boost + '|' + this.ev.raw('evEnd');
+            if (own) { glide.to(x, 'u_a', [isNum(a) ? a : -80], now, 0.1, !isNum(a) || !x.had); x.had = isNum(a); }
             if (!force && key === x.last) return;
             x.last = key;
             x.c.uniform(x.ref, 'u_b', [this.ev.boost ? 1 : 0]);
             x.c.uniform(x.ref, 'u_k', [this.ev.raw('evEnd'), this.ev.none ? 0 : 1]);
-            x.c.uniform(x.ref, 'u_a', [v === null ? -80 : v]);
+            if (!own) x.c.uniform(x.ref, 'u_a', [v === null ? -80 : v]);
             x.c.uniform(x.ref, 'u_on', [v === null ? 0 : 1]);
         } else if (w.type === 'evsong') {
             const on = this._mediaOn() ? 1 : 0, p = on ? this._raw('mediaPct') : null;
@@ -3000,13 +3025,14 @@ class HudApp {
             const frac = (g) => { const v = g && g.signal ? this._raw(g.signal) : null; return isNum(v) ? q((v - g.min) / (g.max - g.min)) : 0; };
             const rpm = this._raw('rpm');
             const rings = [0, 1, 2, 3].map((i) => (w.rings || [])[i]), bars = [0, 1, 2].map((i) => (w.bars || [])[i]);
+            if (own) glide.to(x, 'u_tachA', [T[4], T[5], T[6], isNum(rpm) ? clamp01(rpm / VDASH_RPM) : 0], now, [0, 0, 0, 0.001]);
             const rv = rings.map(frac), bv = bars.map(frac);
             const on = this._mediaOn() ? 1 : 0, e = this._mediaElapsed();
             const pv = on && e !== null && this.media.total > 0 ? q(e / this.media.total) : 0;
-            const key = [isNum(rpm) ? q(rpm / VDASH_RPM) : 0].concat(rv, bv, [on, pv, this.setting('mapUp') ? 1 : 0]).join('|');
+            const key = [isNum(rpm) && !own ? q(rpm / VDASH_RPM) : 0].concat(rv, bv, [on, pv, this.setting('mapUp') ? 1 : 0]).join('|');
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_tachA', [T[4], T[5], T[6], isNum(rpm) ? q(rpm / VDASH_RPM) : 0]);
+            if (!own) x.c.uniform(x.ref, 'u_tachA', [T[4], T[5], T[6], isNum(rpm) ? q(rpm / VDASH_RPM) : 0]);
             const ru = [], bu = [];
             rings.forEach((g, i) => ru.push(g ? g.cx - w.x : 0, g ? g.cy - w.y : 0, g ? g.r : 0, rv[i]));
             // the bars sit under the map window: gone while the map shows
@@ -3019,7 +3045,7 @@ class HudApp {
         } else if (w.type === 'mview') {
             const us = this.setting('units') === 'us';
             const sp = this._raw('speed'), rpm = this._raw('rpm'), fuel = this._raw('fuel'), oil = this._raw('oil');
-            const q = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+            const q = (v) => (own ? clamp01(v) : Math.round(clamp01(v) * 1000) / 1000);
             const vals = [q(isNum(sp) ? (us ? sp * 0.621371 : sp) / MVIEW_SPEED[us ? 'us' : 'metric'] : 0),
                 q(isNum(rpm) ? rpm / MVIEW_RPM : 0), q(isNum(fuel) ? fuel : 0), q(isNum(oil) ? (oil - 50) / 100 : 0)];
             const key = vals.join('|');
@@ -3032,7 +3058,9 @@ class HudApp {
         } else if (w.type === 'mdash') {
             const vals = x.gauges.map(([u, G]) => {
                 const v = G.signal ? this._raw(G.signal) : null;
-                return [u, G, isNum(v) ? Math.round(Math.min(1, Math.max(0, (v - G.min) / (G.max - G.min))) * 200) / 200 : 0];
+                const f = isNum(v) ? clamp01((v - G.min) / (G.max - G.min)) : 0;
+                if (own) glide.to(x, u, [G.cx || 0, G.cy || 0, G.r || 0, f], now, [0, 0, 0, 0.001]);
+                return [u, G, own ? 0 : Math.round(f * 200) / 200];
             });
             // the setup level bars: the segment at round(signal) is lit (1-based; 0 = none)
             const lit = [0, 1, 2, 3].map((i) => {
@@ -3042,15 +3070,16 @@ class HudApp {
             const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|');
             if (!force && key === x.last) return;
             x.last = key;
-            vals.forEach(([u, G, v]) => x.c.uniform(x.ref, u, [G.cx || 0, G.cy || 0, G.r || 0, v]));
+            if (!own) vals.forEach(([u, G, v]) => x.c.uniform(x.ref, u, [G.cx || 0, G.cy || 0, G.r || 0, v]));
             x.c.uniform(x.ref, 'u_segLit', lit);
         } else if (w.type === 'mtach') {
             const rpm = this._raw('rpm'), sp = this._shift();
             const v = isNum(rpm) ? Math.min(1, Math.max(0, rpm / (w.max || 8000))) : 0;
-            const key = Math.round(v * 600) + '|' + sp.now;
+            if (own) glide.to(x, 'u_value', [v], now, 0.001);
+            const key = (own ? '' : Math.round(v * 600)) + '|' + sp.now;
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_value', [v]);
+            if (!own) x.c.uniform(x.ref, 'u_value', [v]);
             x.c.uniform(x.ref, 'u_shiftNow', [sp.now ? 1 : 0]);
         } else if (w.type === 'segbar') {
             const v = this._raw(w.signal);
@@ -3062,10 +3091,11 @@ class HudApp {
             const rpm = this._raw('rpm'), sp = this._shift();
             const v = isNum(rpm) ? Math.round(Math.max(0, rpm) / 10) * 10 : 0;
             const peak = Math.round(this.score.peak / 10) * 10;
-            const key = v + '|' + sp.rpm + '|' + peak + '|' + sp.now;
+            if (own) glide.to(x, 'u_value', [isNum(rpm) ? Math.max(0, rpm) : 0], now, 8);
+            const key = (own ? '' : v) + '|' + sp.rpm + '|' + peak + '|' + sp.now;
             if (!force && key === x.last) return;
             x.last = key;
-            x.c.uniform(x.ref, 'u_value', [v]);
+            if (!own) x.c.uniform(x.ref, 'u_value', [v]);
             x.c.uniform(x.ref, 'u_shift', [sp.rpm]);
             x.c.uniform(x.ref, 'u_peak', [peak]);
             x.c.uniform(x.ref, 'u_shiftNow', [sp.now ? 1 : 0]);

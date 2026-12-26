@@ -2,7 +2,7 @@
   "id": "phev_cluster",
   "title": "PHEV Cluster + HUD",
   "description": "Instrument cluster and head-up display themes for BMW plug-in hybrids (eDrive), in one app: each theme has its own Electric, Hybrid, Sport and Charging screens and a HUD to match, with both motors, battery, electric range, the song with its cover, and a Waze map window. Also GT3, M, Sport, Track, Dyno and other themes for any iDrive 7 car. Portuguese, English and Spanish",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "vendor": "custom",
   "loggingId": "PHC1",
   "autostart": true,
@@ -10,6 +10,7 @@
   "shared": [
     "hud.js",
     "health.js",
+    "glide.js",
     "hud_text.js",
     "hud_data.js",
     "hud_themes.js",
@@ -2332,6 +2333,12 @@
           "4 s"
         ]
       ]
+    },
+    {
+      "key": "smoothGauges",
+      "label": "Smooth gauges",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "nightDim",

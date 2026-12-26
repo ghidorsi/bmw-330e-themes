@@ -2,6 +2,18 @@
 
 Newest first. Dates are when the build was pushed.
 
+## Dec 26 2026
+
+- **PHEV Cluster + HUD 0.2.1: bars that vanished, slow covers, jerky gauges.** From a drive with 0.2.0. Tested on the bench only.
+  - **Bars that vanished while driving:** electric power, total power, battery charge and boost are asked from the car's units, and a few seconds without an answer emptied their bars. Charge now keeps its last reading for 10 minutes, electric power for 15 seconds and boost for 10. The total power gauge shows the engine's part while the battery's reading is missing. One question that hangs no longer holds up the others for 10 seconds, 2 at most.
+  - **Electric driving with the heater or air conditioning on:** the draw learned while standing could take the whole electric bar away. With the engine off it now takes at most half.
+  - **Lighter:** each update of the gauges takes about a third less work. Texts are worked out 10 times a second instead of 20.
+  - **Pace:** 30 updates a second when the head unit has time, 20 as before, or a steady 12 when it is short of it. The app's log has a `pace:` line every minute with the processor and memory used.
+  - **Diagnostics** on the app's page (Settings, then Diagnostics): the last 12 minutes with updates per second, processor, memory and data sent, how the car's units answered, and how the cover went. One screen to photograph after a drive, parked.
+  - **Covers** are decoded in about a third of the time, asked for sooner after the start, and the last six are kept.
+  - **Themes show sooner:** less empty picture data to send in some themes, and no second drawing at the first start.
+  - **The Waze map in the theme** goes at 15 to 20 pictures a second at most, so it leaves room for the gauges on the link to the cluster (needs a cluster-render that knows `others_fps`).
+
 ## Dec 25 2026
 
 - **PHEV Cluster + HUD 0.2.0, one app for both displays.** The HUD goes with the cluster's theme in every drive mode, or has layouts of its own (HUD, at the top left of the app's page). It updates PHEV Cluster 0.1.0 and keeps its settings. PHEV HUD is no longer an app of its own: remove it from the car.

@@ -288,6 +288,7 @@ const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header com
 const lang = require('./lang');                    // the words of a theme, by the "language" setting
 const pieces = require('./pieces');                // the plug-in hybrid themes' building blocks (types p_...)
 const Ev = require('./ev');                        // a plug-in hybrid's electric side
+const Health = require('./health');
 const Media = require('./media');                  // the song and its cover
 const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
@@ -301,7 +302,13 @@ const MAX_CONN = 4;              // connections a layout may ask for ("conn"): 3
 const MAP_SLOT = [416, 120, 1088, 480];
 const PIXEL_BYTES = 16 * 1024 * 1024;   // cluster-render's pixel memory for every app's images together (CompositorLimits.pixel_bytes)
 const SHEET_AREA_FRAC = 4;       // the first sheet size limit: 1/4 of the target area (see the header)
-const TICK_MS = 50;              // 20 Hz: shift bar and gauges
+const TICK_MS = 50;              // 20 Hz: shift bar and gauges, unless the head unit has time for more or for less:
+const PACES = [33, 50, 80]; // ms between two ticks. BUSY: slower when a tick and its delay take this share of it, faster under IDLE
+const BUSY = 0.7, IDLE = 0.2, FASTER_AFTER_MS = 8000;
+const TIGHT_WASTE = 2.5, TIGHT_LAYERS = [19, 8];     // the cluster's layers, the HUD's: 32 in all for every app together
+const PERF_LOG_MS = 60000;
+const MAP_FPS = [15, 20];        // while the map shows in the theme: its pictures a second at most (a big window, a small one), so the gauges' own pixels get through
+const LOOK_MS = 100;             // a text's value is worked out this often (its token, colour and slot), not on every tick
 const TEXT_MS = 200;             // text re-draws at most 5 times a second (what BMW's own readouts do)
 const TARGET_SIZES = { hud: [800, 480], panel: [1920, 720] };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
@@ -375,14 +382,15 @@ const TZ_AUTO = -9999;           // the "timeZone" setting's Automatic: the head
 // The read Redline 2.0 and eDrive use (cauliflowermossgrape/idrive7-apps, MIT; apps/redline/electrical.js).
 // Asked every HV_EVERY_MS only while a shown readout uses it; a car that doesn't answer is asked once a minute.
 // Not checked on a car by us (no hybrid here, Nov 10 2026).
-const HV_SOC = { ecu: 0x07, did: 'DDBC', bytes: 2, at: 0, factor: 0.1, offset: 0, min: 0, max: 100, timeoutMs: 1000 };
+const HV_SOC = { ecu: 0x07, did: 'DDBC', bytes: 2, at: 0, factor: 0.1, offset: 0, min: 0, max: 100, timeoutMs: 1000, diagOpts: Ev.QUICK };
 // The fuel level as a % from the engine unit: standard OBD-II PID 2F ("fuel tank level input", A x 100 / 255), as
 // cauliflowermossgrape's Live Data lists it (apps/live_data/std.js, MIT). A % needs no tank size; the car's own fuel
 // signal is litres only. Whether BMW engine units answer it is not known yet (Nov 11 2026): without an answer the
 // gauge falls back to litres / the "tankLitres" setting.
-const FUEL_OBD = { obd: '2F', bytes: 1, at: 0, factor: 100 / 255, offset: 0, min: 0, max: 100, timeoutMs: 1000 };
-const FUEL_EVERY_MS = 10000, FUEL_RETRY_MS = 300000, FUEL_STALE_MS = 60000;
-const HV_EVERY_MS = 5000, HV_RETRY_MS = 60000, HV_STALE_MS = 20000;
+const FUEL_OBD = { obd: '2F', bytes: 1, at: 0, factor: 100 / 255, offset: 0, min: 0, max: 100, timeoutMs: 1000, diagOpts: Ev.QUICK };
+const FUEL_EVERY_MS = 10000, FUEL_RETRY_MS = 300000, FUEL_STALE_MS = 600000;
+const HV_EVERY_MS = 5000, HV_RETRY_MS = 60000, HV_STALE_MS = 600000;   // the charge moves slowly: the last reading holds 10 min
+const BOOST_HOLD_MS = 10000;
 // BMW's speed scale: even steps to 120 mph (180 km/h), then wider ones to 200 mph (320 km/h)
 const SPEED_SCALE = { us: [0, 20, 40, 60, 80, 100, 120, 160, 200], metric: [0, 30, 60, 90, 120, 150, 180, 250, 320] };
 /** speed (display unit) -> 0..1 along a scale of evenly spaced labels */
@@ -483,20 +491,18 @@ function rgb(c) { return [c[0] / 255, c[1] / 255, c[2] / 255]; }
  * comparing a widget costs about a tenth of painting it.
  */
 function changes(was, now, w, h) {
-    const row = w * 4;
-    const sameRow = (y) => now.compare(was, y * row, (y + 1) * row, y * row, (y + 1) * row) === 0;
-    const samePx = (o) => now[o] === was[o] && now[o + 1] === was[o + 1] && now[o + 2] === was[o + 2] && now[o + 3] === was[o + 3];
-    let top = 0;
-    while (top < h && sameRow(top)) top++;
-    if (top === h) return null;
-    let bottom = h - 1;
-    while (sameRow(bottom)) bottom--;
+    const row = w * 4, words = (b) => (b.byteOffset % 4 ? null : new Uint32Array(b.buffer, b.byteOffset, w * h));
+    const A = words(was) || words(Buffer.from(new Uint8Array(was).buffer)), B = words(now) || words(Buffer.from(new Uint8Array(now).buffer));
+    let first = 0, last = w * h - 1;
+    while (first <= last && A[first] === B[first]) first++;
+    if (first > last) return null;
+    while (A[last] === B[last]) last--;
+    const top = Math.floor(first / w), bottom = Math.floor(last / w);
     let left = w, right = -1;
     for (let y = top; y <= bottom; y++) {
-        if (sameRow(y)) continue;
-        const o = y * row;
-        for (let x = 0; x < left; x++) if (!samePx(o + x * 4)) { left = x; break; }
-        for (let x = w - 1; x > right; x--) if (!samePx(o + x * 4)) { right = x; break; }
+        const o = y * w;
+        for (let x = 0; x < left; x++) if (A[o + x] !== B[o + x]) { left = x; break; }
+        for (let x = w - 1; x > right; x--) if (A[o + x] !== B[o + x]) { right = x; break; }
     }
     const rect = { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
     const px = Buffer.allocUnsafe(rect.w * rect.h * 4);
@@ -509,7 +515,7 @@ function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 /* What a second display (the HUD) takes from the first one's HudApp, its "leader": everything the car says, and what is counted or
  * learned from it. The car is listened to and asked once, whatever is drawn. */
-const SHARED = ['car', 'demo', 'score', 'runs', 'ev', 'media', 'cue', 'vstate', 'boostFes', 'boostFesAt', 'boostDme', 'boostDmeAt', 'boostPeak', 'intakeDme', 'intakeDmeAt',
+const SHARED = ['car', 'health', 'demo', 'score', 'runs', 'ev', 'media', 'cue', 'vstate', 'boostFes', 'boostFesAt', 'boostDme', 'boostDmeAt', 'boostPeak', 'intakeDme', 'intakeDmeAt',
     'hvSoc', 'hvSocAt', 'fuelObd', 'fuelObdAt', 'tripKm', 'tripMs', 'tripT', 'driveMode', 'driveRaw', 'driveVariant', 'drivePhev', 'phevSeen', 'mDrive', 'fesWorks',
     'carUnits', 'program', 'gradeMode', 'fuelL', 'rangeKm', 'ambient', 'tyres', 'sportPower', 'sportTorque', 'sportAt', 'demoKeep', 'demoSaved',
     'gBuf', 'gSm', 'gEnv', 'gEnvAt', 'gBest', 'gTrail', 'testAt', 'modeDiag'];
@@ -532,6 +538,7 @@ class HudApp {
         this.clients = [];               // the connections to cluster-render: [0] the app's own, more for "conn" widgets
         this.started = false;
         this.layerStates = new Map();    // "<conn>:<ref>" -> { state, reason, since, long } from cluster-render
+        this.items = new Map();          // setting key -> its schema entry, or null
         this.stallTimers = new Map();    // "<conn>:<ref>" -> timer: warns if the layer is still stalled after STALL_WARN_MS
         this.client = this._clientAt(0);
         this.target = TARGET_SIZES[this.config.target] ? this.config.target : 'hud';
@@ -614,6 +621,7 @@ class HudApp {
         this.cue = new ShiftCue(ctx.dataDir, this.log);
         this.slotBumps = {};             // { slot id: sensor id }: a hot temperature shown there for now (smart_temps.js)
         this.ev = new Ev(this);
+        this.health = new Health();
         this.media = new Media(this.log, (px) => this._all('cover', (h) => h._coverChanged(px)));
         this.needs = {};                 // which of the car's slower values the widgets shown use (_setNeeds)
         this.evKind = null;              // the kind (ev.js) the layout was built for, when it has "drv" toggles
@@ -698,7 +706,7 @@ class HudApp {
         const sn = b.slot ? this.slotSensor(this.activeName, b.slot, this.layoutSlots) : null, T = b.slot ? (sn && TILE_BAR[sn.id]) : null;
         const raw = b.slot ? T && T.raw : b.signal, mn = T ? T.min : b.min || 0, top = T ? T.max : b.max, mx = top === 'rpm' ? this._barMax() : top;
         if (!raw) return { v: null, zero: 0, limit: null };
-        let r = this._raw(raw);
+        let r = this._raw(raw === 'totKw' || raw === 'totKwPct' ? raw + 'Bar' : raw);
         if (T && T.abs && isNum(r)) r = Math.abs(r);
         const f = (v) => clamp01((v - mn) / (mx - mn)), id = sn ? sn.id : b.signal, w = id === 'rpm' ? this.setting('redline') : WARN[id] ? this.setting(WARN[id]) : 0;
         const lim = (b.slot || b.limit) && w > 0 && f(w) < 1 ? f(w) : null;
@@ -796,7 +804,9 @@ class HudApp {
         if (key === 'drv') return this.ev.kind();
         // "ribScale": not saved, the Ribbon's scale numbers to show: thousands on the bar, "c" while the camera dip is on
         if (key === 'ribScale') return String(this._barMax() / 1000) + (this._cameraOn() ? 'c' : '');
-        const s = this.ctx.settings.item(key);
+        // (the schema never changes, and looking an entry up is a search: once per key, as this runs hundreds of times a second)
+        let s = this.items.get(key);
+        if (s === undefined) { s = this.ctx.settings.item(key) || null; this.items.set(key, s); }
         const v = this.ctx.settings.get(key);
         if (!s) return v;
         const ok = s.type === 'bool' ? typeof v === 'boolean'
@@ -1031,7 +1041,7 @@ class HudApp {
         this.log.info('connecting to cluster-render at ' + this.socketPath);
         this.started = true;
         this.clients.forEach((c) => c.connect());
-        this.tickTimer = setInterval(() => this._guard('tick', () => this._tick()), TICK_MS);
+        this._pace();
         // Auto theme: check for sunrise / sunset once a minute; the status line too
         this.themeTimer = setInterval(() => this._guard('theme check', () => {
             if (this._themeName() !== this.themeName || this._nightDim() !== this.nightOn) this._rebuild();
@@ -1044,6 +1054,48 @@ class HudApp {
         if (!this.leader) { this._startDme(); this.media.start(this.ctx.signals); }
         if (this.waze) { this.waze.start(); this._wazeWant(); }
         this.screen.start();
+    }
+
+    /** The ticks, as often as the head unit keeps up with (PACES): a steady slower beat looks better than a jerky fast one, and
+     *  leaves time for the car's answers and the covers. The HUD, second in line, never goes faster than TICK_MS. */
+    _pace() {
+        const P = this.perf = { ms: TICK_MS, load: 0.4, calmAt: Date.now(), due: Date.now() + TICK_MS, n: 0, busy: 0, at: Date.now(), cpu: process.cpuUsage() };
+        const run = () => {
+            const t0 = Date.now(), late = Math.max(0, t0 - P.due);
+            if (!this.leader && P.n % 20 === 0) this.health.speed(this.car.data().speed);
+            this._guard('tick', () => this._tick());
+            const t1 = Date.now(), took = t1 - t0;
+            P.n++; P.busy += took;
+            P.load += (Math.min(2, (took + late) / P.ms) - P.load) * 0.08;
+            const i = PACES.indexOf(P.ms);
+            if (P.load > IDLE) P.calmAt = t1;
+            if (P.load > BUSY && i < PACES.length - 1) { P.ms = PACES[i + 1]; P.load = 0.4; } else if (t1 - P.calmAt > FASTER_AFTER_MS && i > (this.leader ? 1 : 0)) { P.ms = PACES[i - 1]; P.load = 0.4; P.calmAt = t1; }
+            if (t1 - P.at >= PERF_LOG_MS) {
+                const u = process.cpuUsage(P.cpu), s = (t1 - P.at) / 1000;
+                if (this.leader) this.health.hud = P.n / s;
+                else {
+                    const sent = [this].concat(this.followers).reduce((a, h) => a + h.clients.reduce((b, c) => b + (c.sock ? c.sock.bytesWritten || 0 : 0), 0), 0);
+                    this.health.minute({ cluster: P.n / s, busy: P.busy / s / 10, cpu: (u.user + u.system) / s / 10000, mb: Math.round(process.memoryUsage().rss / 1048576) }, sent, s);
+                }
+                this.log.info('pace: ' + (P.n / s).toFixed(1) + ' updates/s, ' + (P.busy / s / 10).toFixed(0) + ' % of the time on them' + (this.leader ? '' : '; the app uses ' + ((u.user + u.system) / s / 10000).toFixed(0) + ' % of a processor core, ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB'));
+                P.n = 0; P.busy = 0; P.at = t1; P.cpu = process.cpuUsage();
+            }
+            P.due = Math.max(t1 + 5, t0 + P.ms - Math.min(late, 5));
+            if (!this.stopped) this.tickTimer = setTimeout(run, P.due - t1);
+        };
+        this.stopped = false;
+        this.tickTimer = setTimeout(run, TICK_MS);
+    }
+
+    /** The map's share of the link to the cluster: at most MAP_FPS pictures a second while it shows in the theme (cluster-render's
+     *  "others_fps", kept on one of our layers; an older service has none). */
+    _mapShare() {
+        if (this.target !== 'panel' || !this.placed.length) return;
+        const l = this.placed.find((p) => p.c.othersFps), r = this.mapRect;
+        const fps = r && this.setting('mapUp') === true ? MAP_FPS[r.w * r.h > 500000 ? 0 : 1] : 0;
+        if (!l || (l.share || 0) === fps) return;
+        l.share = fps;
+        l.c.set(l.ref, { others_fps: fps });
     }
 
     /** Waze's map on the panel only while the setting is on and the theme shown has a map window. */
@@ -1104,6 +1156,8 @@ class HudApp {
         const dme = this.config.dme;
         const hasBoost = !!(dme && Array.isArray(dme.boost) && dme.boost.length);
         const hasIntake = !!(dme && Array.isArray(dme.intake) && dme.intake.length);
+        const quick = (c) => Object.assign({ timeoutMs: 800, diagOpts: Ev.QUICK }, c);
+        const why = (c) => (rd.raws[rd.key(c)] || {}).why;
         let rd = null, busy = false, baro = 101.3, baroAt = 0, intakeAsk = 0, hvAsk = 0, hvMiss = 0, fuelAsk = 0, fuelMiss = 0;
         try {
             // the kit's read-only link: anything but a read (22 / OBD 01) is refused before it leaves the head unit.
@@ -1118,9 +1172,9 @@ class HudApp {
             const now = Date.now();
             const wantBoost = hasBoost && this.needsBoost && now - this.boostFesAt >= FRESH_MS;
             const wantIntake = hasIntake && this.needsIntake && now - intakeAsk >= 2000;   // a temperature: every 2 s is plenty
-            const wantHv = this.needsHv && !this.ev.none && now - hvAsk >= (hvMiss >= 3 ? HV_RETRY_MS : HV_EVERY_MS);
+            const wantHv = this.needsHv && !this.ev.none && now - hvAsk >= (hvMiss >= 3 && !isNum(this.hvSoc) ? HV_RETRY_MS : HV_EVERY_MS);
             const wantKw = this.ev.due(now), wantPedal = this.ev.pedalDue(now);
-            const wantFuel = this.needsFuel && now - fuelAsk >= (fuelMiss >= 3 ? FUEL_RETRY_MS : FUEL_EVERY_MS);
+            const wantFuel = this.needsFuel && now - fuelAsk >= (fuelMiss >= 3 && !isNum(this.fuelObd) ? FUEL_RETRY_MS : FUEL_EVERY_MS);
             if (busy || this.car.data().demo || (!wantBoost && !wantIntake && !wantHv && !wantFuel && !wantKw && !wantPedal)) return;
             busy = true;
             (async () => {
@@ -1129,6 +1183,7 @@ class HudApp {
                 if (wantFuel) {
                     fuelAsk = now;
                     const v = await rd.read(FUEL_OBD);
+                    this.health.read('fuel', isNum(v), why(FUEL_OBD));
                     if (isNum(v)) {
                         if (fuelMiss >= 3 || !isNum(this.fuelObd)) this.log.info('fuel level: ' + v.toFixed(0) + ' % from the engine unit (OBD 2F)');
                         this.fuelObd = v; this.fuelObdAt = Date.now(); fuelMiss = 0;
@@ -1139,32 +1194,36 @@ class HudApp {
                 if (wantHv) {
                     hvAsk = now;
                     const v = await rd.read(HV_SOC);
+                    this.health.read('charge', isNum(v), why(HV_SOC));
                     if (isNum(v)) {
                         if (hvMiss >= 3 || !isNum(this.hvSoc)) this.log.info('hybrid battery: ' + v.toFixed(1) + ' % from the battery unit (SME 0x07, DDBC)');
                         this.hvSoc = v; this.hvSocAt = Date.now(); hvMiss = 0;
                     } else if (++hvMiss === 3) {
-                        this.log.info('hybrid battery: no answer from the battery unit (' + ((rd.raws[rd.key(HV_SOC)] || {}).why || '?') + '); asked once a minute');
+                        this.log.info('hybrid battery: no answer from the battery unit (' + ((rd.raws[rd.key(HV_SOC)] || {}).why || '?') + '); asked ' + (isNum(this.hvSoc) ? 'on' : 'once a minute'));
                     }
                 }
                 if (wantIntake) {
                     intakeAsk = now;
-                    const t = await rd.value('intake', dme.intake);
+                    const t = rd.pick.intake !== undefined ? await rd.read(quick(dme.intake[rd.pick.intake])) : await rd.value('intake', dme.intake.map(quick));
+                    this.health.read('intake', isNum(t), why(dme.intake[rd.pick.intake || 0]));
                     if (isNum(t)) { this.intakeDme = t; this.intakeDmeAt = Date.now(); }
                 }
                 if (!wantBoost) return;
                 if (now - baroAt > 60000 && Array.isArray(dme.baro)) {
                     baroAt = now;
-                    const b = await rd.value('baro', dme.baro);
+                    const b = await rd.value('baro', dme.baro.map(quick));
                     if (isNum(b)) baro = b;
                 }
-                const m = await rd.value('boost', dme.boost);
+                // once one candidate has answered, that one alone: a lost reply must not cost four time-outs
+                const m = rd.pick.boost !== undefined ? await rd.read(quick(dme.boost[rd.pick.boost])) : await rd.value('boost', dme.boost.map(quick));
+                this.health.read('boost', isNum(m), why(dme.boost[rd.pick.boost || 0]));
                 if (isNum(m)) { this.boostDme = (m - baro) / 100; this.boostDmeAt = Date.now(); }
             })().catch((e) => this.log.info('engine unit boost: ' + (e && e.message || e))).then(() => { busy = false; });
         }), 400);
     }
 
     stop() {
-        clearInterval(this.tickTimer);
+        clearTimeout(this.tickTimer); this.stopped = true;
         clearInterval(this.themeTimer);
         clearInterval(this.statusTimer);
         clearInterval(this.dmeTimer);
@@ -1622,7 +1681,12 @@ class HudApp {
         if (this.demo && this.demo.playing()) return this.car.data().boost;
         if (isNum(this.boostFes) && now - this.boostFesAt < FRESH_MS) return this.boostFes;
         if (isNum(this.boostDme) && now - this.boostDmeAt < FRESH_MS) return this.boostDme;
-        return null;
+        // no reading for a moment (the sport display only sends changes, the engine unit misses one): none with the engine off,
+        // else the newest of the two for a little longer, so the bar doesn't drop out
+        const d = this.car.data(), fes = isNum(this.boostFes) && this.boostFesAt >= this.boostDmeAt, v = fes ? this.boostFes : this.boostDme;
+        if (!isNum(v)) return null;
+        if (isNum(d.rpm) && d.rpm < 300) return 0;
+        return now - Math.max(this.boostFesAt, this.boostDmeAt) < BOOST_HOLD_MS ? v : null;
     }
 
     /** A tyre's pressure ('p', bar) or temperature ('t', C) at corner FL FR RL RR; steady made-up values on the demo drive. */
@@ -2107,6 +2171,11 @@ class HudApp {
             waste = waste * 2 > 64 ? Infinity : waste * 2;
             plan = this._plan(shown, maxPx, waste);
         }
+        // the same with less empty space in the sheets, when that takes no more layers than TIGHT_LAYERS: every pixel of a
+        // sheet goes over the shared link before the theme is up
+        const sheetPx = (p) => p.reduce((a, e) => a + (e.kind === 'sheet' ? e.w * e.h : 0), 0);
+        const tight = this._plan(shown, Math.floor(area / SHEET_AREA_FRAC), TIGHT_WASTE);
+        if (!over(tight) && tight.length <= TIGHT_LAYERS[this.target === 'hud' ? 1 : 0] && sheetPx(tight) < sheetPx(plan)) { plan = tight; maxPx = Math.floor(area / SHEET_AREA_FRAC); }
         let effects = 0, own = 0, sheets = 0, bytes = 0, px = 0;
         plan.forEach((e) => {
             if (e.kind === 'sheet') { sheets++; bytes += e.w * e.h * 4; px += e.w * e.h * 8; this._guard('sheet ' + e.members[0].id, () => this._createSheet(e)); }
@@ -2128,6 +2197,7 @@ class HudApp {
         counts.forEach((k, ci) => {
             if (k > LAYER_BUDGET) this.log.warn('layout "' + layout.name + '" needs ' + k + ' layers on connection ' + (ci + 1) + ', cluster-render draws at most ' + LAYER_BUDGET + ' per connection');
         });
+        this._mapShare();
         if (px > PIXEL_BYTES) this.log.warn('layout "' + layout.name + '" needs ' + mib(px) + ' of pixel memory; cluster-render has 16 MiB for every app together (each image counts twice)');
         this.statusAskT = setTimeout(() => { this.statusAskT = null; this._guard('status request', () => this.client.status()); }, STATUS_ASK_MS);
     }
@@ -2242,7 +2312,7 @@ class HudApp {
             if (!ref) { this.log.warn('widget "' + w.id + '": layer refused'); return; }
             this.placed.push({ c, ref, x: w.x, y: w.y, w: w.w, h: w.h });
         }
-        const x = { w, ref, c, ci: sheet ? sheet.ci : this._connOf(w), sheet: sheet || null, last: null, lastPaint: 0, px: null };
+        const x = { w, ref, c, ci: sheet ? sheet.ci : this._connOf(w), sheet: sheet || null, last: null, lastPaint: 0, look: 0, px: null };
         this.widgets.set(w.id, x);
         const t = this.theme;
         if (pieces.TYPES[w.type]) pieces.create(x, this);
@@ -2652,6 +2722,7 @@ class HudApp {
     _mapLive() {
         this.mapShown = this.setting('mapUp');
         this.widgets.forEach((x) => { if (!x.sheet && x.c && x.w.holeWhen === 'mapUp') x.c.uniform(x.ref, 'u_hole', this._hole(x.w)); });
+        this._mapShare();
         this._status();
     }
 
@@ -2671,7 +2742,12 @@ class HudApp {
         this.flash = flashing ? Math.floor(now / 62.5) % 2 === 0 : false;
         // the count-in's latched flash: the shift bars and arcs flash with it at 5 Hz (shift_cue.js)
         if (!flashing && this._countIn() && this.cue.now.shift) this.flash = this.cue.blink(now);
-        this.widgets.forEach((x) => this._guard('widget ' + x.w.id, () => this._update(x, now, false)));
+        const cs = this.clients;
+        for (let i = 0; i < cs.length; i++) cs[i].cork();
+        this.widgets.forEach((x) => {
+            try { this._update(x, now, false); } catch (e) { this.log.error('hud widget ' + x.w.id + ': ' + (e && e.stack || e)); }
+        });
+        for (let i = 0; i < cs.length; i++) cs[i].uncork();
     }
 
     /** What is counted from the car's data, once for both displays. */
@@ -2722,7 +2798,9 @@ class HudApp {
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
         } else if (w.type === 'nav') this._navUpdate(x, now, force);
         else if (w.type === 'text') {
-            if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
+            if (!force && (now - x.lastPaint < (w.rate || TEXT_MS) || now < x.look)) return;
+            // each text on its own beat, so they don't all fall on the same tick
+            x.look = now + (x.look ? LOOK_MS : Math.floor(Math.random() * LOOK_MS) + 5) - 5;
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"
             let role = w.color || 'fg';
             if (w.colorBy === 'verdict' && this.score.last) role = VERDICT[this.score.last.verdict] || role;

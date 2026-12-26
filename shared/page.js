@@ -24,6 +24,7 @@ const previews = require('./previews');
 const sensors = require('./sensors');
 const visible = require('./visible');
 const badges = require('./badges');
+const Health = require('./health');
 const tz = require('./tz');
 
 const W = 1600, H = 520;
@@ -71,6 +72,7 @@ class Page {
         this.series = null;              // Badge: the series shown (null: the picked model's)
         this.edit = null;                // Themes / Layouts: the drive mode picked to change (null: the car's)
         this.page = null;                // Themes / Layouts: the page of cards open (null: the one with what shows now)
+        this.diag = false;               // Settings: the diagnostics are open
         this.confirm = null;             // { title, lines, yes, run } while a question is open over the page
     }
 
@@ -241,7 +243,7 @@ class Page {
             icon(cv, (TAB[id] || {}).icon, x + 34, y + h / 2, sel ? C.text : C.dim);
             cv.text(this.tabName(id), x + 64, y + 30 - dy, 21, sel ? '#ffffff' : C.text, { font: 'bold', literal: true });
             cv.text(this.tabValue(id), x + 64, y + 53 - dy * 1.5, 15, sel ? A(C.blueHi, 0.95) : C.dim, { literal: true });
-            cv.target(x, y, w, h, () => { this.tab = id; this.picker = null; this.page = null; this.edit = null; this.kick(); }, 'tab:' + id, 12);
+            cv.target(x, y, w, h, () => { this.tab = id; this.diag = false; this.picker = null; this.page = null; this.edit = null; this.kick(); }, 'tab:' + id, 12);
         });
     }
     tabName(id) { return id === 'look' ? this.cfg.look.name : TAB[id].name; }
@@ -649,7 +651,9 @@ class Page {
 
     /* ---------- Settings ---------- */
     settingsTab(cv, bottom) {
-        label(cv, CX, 70, 'Settings');
+        label(cv, CX, 70, this.diag ? 'Diagnostics' : 'Settings');
+        chip(cv, CX + 150, 46, this.diag ? 'Back to settings' : 'Diagnostics', this.diag, () => { this.diag = !this.diag; this.kick(); }, 'diag:open');
+        if (this.diag) { this.diagnostics(cv, bottom); return; }
         const keys = this.cfg.settings.filter((k) => this.item(k));
         const colW = (CW - 24) / 2, half = Math.ceil(keys.length / 2);
         // issue #8: the drive mode check (raw signal values, only the signals this app listens to: cfg.modeCheck)
@@ -680,6 +684,42 @@ class Page {
             while (t.length > 8 && cv.textWidth(t, 15, { literal: true }) > colW) t = t.slice(0, -1);
             cv.text(t, CX + colW + 24, dy + 20 * i, 15, C.label, { literal: true });
         });
+    }
+
+    /** How the app has been doing (health.js): one screen to photograph after a drive, the last minutes on the left, the car's
+     *  answers, the song and the link on the right. */
+    diagnostics(cv, bottom) {
+        const now = Date.now(), hl = this.hud.health, m = this.hud.media || {}, colW = (CW - 24) / 2, rx = CX + colW + 24;
+        const num = (v, d) => (typeof v === 'number' ? v.toFixed(d || 0) : '--');
+        const ago = (t) => { const s = Math.round((now - t) / 1000); return s < 120 ? s + ' s' : s < 7200 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'; };
+        const cells = (x, y, at, list, c, bold) => list.forEach((t, i) => cv.text(t, x + at[i], y, 15, c, { align: i ? 'right' : 'left', font: bold ? 'bold' : 'label', literal: true }));
+        const line = (y, t, c) => cv.text(fitText(cv, t, 15, 'label', colW - 28), rx + 14, y, 15, c || C.text, { literal: true });
+        const top = 92, h = bottom - 8 - top, ver = (this.ctx.spec || {}).version || '?';
+        glass(cv, CX, top, colW, h, false); glass(cv, rx, top, colW, h, false);
+        // left: a row a minute
+        const L = [14, 160, 230, 325, 410, 495, 612];
+        cells(CX, top + 26, L, ['Minute', 'Cluster', 'HUD', 'Drawing', 'CPU', 'Memory', 'Sent'], C.label, true);
+        const step = Math.min(26, (h - 70) / 12);
+        hl.minutes.forEach((r, i) => cells(CX, top + 26 + (i + 1) * step, L, [ago(r.at) + ' · ' + r.kmh + ' km/h', num(r.cluster, 1), num(r.hud, 1), num(r.busy) + ' %', num(r.cpu) + ' %', r.mb + ' MB', r.kbs + ' KB/s'], r.cluster < 18 ? '#ffb020' : C.text));
+        if (!hl.minutes.length) cv.text('The first minute is still being counted', CX + 14, top + 26 + step, 15, C.dim, { literal: true });
+        cv.text('Version ' + ver + ' · running ' + ago(hl.born) + ' · Node ' + process.version, CX + 14, bottom - 20, 15, C.dim, { literal: true });
+        // right: the car's units
+        const R = [14, 250, 330, 440, 560];
+        const rs = Math.min(24, (h - 26 - 20) / 13);
+        let y = top + 26;
+        cells(rx, y, R, ['Asked from the car', 'Answers', 'Missed', 'Last', 'Longest wait'], C.label, true);
+        Health.READS.forEach((k) => {
+            const r = hl.reads[k[0]]; y += rs;
+            cells(rx, y, R, r ? [k[1], String(r.ok), String(r.miss), r.at ? ago(r.at) : 'never', r.gap ? num(r.gap / 1000, 1) + ' s' : '--'] : [k[1], '--', '--', 'not asked', '--'], !r ? C.dim : r.out ? '#ffb020' : C.text);
+        });
+        const why = Health.READS.filter((k) => (hl.reads[k[0]] || {}).why).map((k) => k[1] + ': ' + hl.reads[k[0]].why.slice(0, 32)).join(' · ');
+        y += rs; line(y, 'Last misses: ' + (why || 'none'), C.dim);
+        const d = m.done, secs = (v) => num(v / 1000, 1) + ' s';
+        y += rs * 1.25; line(y, 'Song: ' + (m.title ? 'title yes · artist ' + (m.artist ? 'yes' : 'no') + ' · player ' + (Object.keys(m.players || {}).length ? 'yes' : 'no') : 'none'));
+        y += rs; line(y, 'Cover: ' + (d ? (d.error ? 'not drawn, ' + d.error : 'drawn in ' + secs(d.ms) + (d.wait === null ? '' : ', ' + secs(d.wait) + ' after the title')) + ' · from ' + d.from + ' · ' + Math.round(d.bytes / 1024) + ' KB' : m.job ? 'being drawn' : m.cover ? 'the same as the song before' : 'none came for this song'));
+        this.sides.forEach((s) => { y += rs; line(y, s[1].lastStatus || s[2].what + ': no status yet', C.dim); });
+        const wz = this.sides[0][1].waze;
+        y += rs; line(y, 'Waze map: ' + (wz ? wz.info().text : 'none'), C.dim);
     }
 
     /* ---------- rows ---------- */

@@ -16,7 +16,7 @@ const fs = require('fs');
 const cover = require('./cover');
 
 const HMI = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', PLAYER = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
-const SIDE = 192, MAX = 4 * 1024 * 1024, GRACE_MS = 3000, PLAYER_AFTER_MS = 6000;
+const SIDE = 192, MAX = 4 * 1024 * 1024, GRACE_MS = 3000, PLAYER_AFTER_MS = 1500, KEEP = 6;     // KEEP: the last covers drawn, so going back to an album shows its cover at once
 const TYPES = { 1: 'ARTIST', 2: 'ALBUM', 3: 'TITLE' };
 const KEYS = { 3: 'TITLE', 5: 'ARTIST', 7: 'ALBUM', 9: 'ALBUM_ARTIST', 16: 'COVER_FILE', 17: 'COVER_FILE', 18: 'COVER_ART', 32: 'PERFORMER', 40: 'EPISODE', 47: 'SERIES' };
 
@@ -56,7 +56,8 @@ class Media {
         this.lines = null;               // the HMI's: { title, artist, album, other: [] }, null before the first
         this.players = {};               // instance -> { title, artist, album, file, bytes, at }
         this.cover = null; this.coverAt = 0; this.sum = '';
-        this.parts = null; this.job = null; this.logged = {};
+        this.parts = null; this.job = null; this.kept = []; this.logged = {};
+        this.titleAt = 0; this.done = null;           // for the page's Diagnostics: the song's start, how its cover went
     }
 
     /** Start listening; signals: the kit's signals.js. */
@@ -165,7 +166,7 @@ class Media {
         const changed = t !== this.title || a !== this.artist;
         if (changed) {
             this.log.info('song: title ' + (l && l.title ? 'from the HMI' : p ? 'from the player' : t ? 'not known, showing what there is' : 'none'));
-            this.moved = 0;
+            this.moved = 0; this.titleAt = t ? Date.now() : 0; this.done = null;
             const now = Date.now();
             if ((al || a) !== (this.album || this.artist) || !t) {
                 // another record: the old cover goes, unless the new one came just before the words did
@@ -202,11 +203,16 @@ class Media {
         if (sum === this.sum) return;
         this.sum = sum;
         if (this.job) this.job.cancel();
-        const t = Date.now();
+        const t = Date.now(), have = this.kept.find((x) => x.sum === sum);
+        this.job = null;
+        const done = (error) => { this.done = { from, bytes: b.length, ms: Date.now() - t, wait: this.titleAt ? Date.now() - this.titleAt : null, error: error || '' }; };
+        if (have) { done(); this.cover = have.px; this.onCover(have.px); return; }
         this.job = cover.decode(b, SIDE, (e, px) => {
             this.job = null;
+            done(e && e.message);
             if (e) { this.log.info('cover from ' + from + ' (' + b.length + ' bytes) not drawn: ' + e.message); return; }
             this.log.info('cover from ' + from + ': ' + b.length + ' bytes, ready in ' + (Date.now() - t) + ' ms');
+            this.kept.unshift({ sum, px }); this.kept.length = Math.min(this.kept.length, KEEP);
             this.cover = px; this.onCover(px);
         });
     }

@@ -9,7 +9,7 @@
  */
 const zlib = require('zlib');
 
-const SLICE_MS = 5, PAUSE_MS = 12, MAX_BYTES = 4 * 1024 * 1024, MAX_SIDE = 2400;
+const SLICE_MS = 8, PAUSE_MS = 6, MAX_BYTES = 4 * 1024 * 1024, MAX_SIDE = 2400;
 const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56,
     57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
 const COS = new Float32Array(64);        // COS[x * 8 + u]
@@ -17,6 +17,13 @@ for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) COS[x * 8 + u] = (u ? 1 
 
 const isJpeg = (b) => b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
 const isPng = (b) => b.length > 24 && b.readUInt32BE(0) === 0x89504E47 && b.readUInt32BE(4) === 0x0D0A1A0A;
+
+// the same for blocks made at 4, 2 or 1 px a side straight away (a big cover ends up small anyway): SMALL[n][x * n + u]
+const SMALL = {};
+[4, 2, 1].forEach((n) => {
+    const t = SMALL[n] = new Float32Array(n * n);
+    for (let x = 0; x < n; x++) for (let u = 0; u < n; u++) t[x * n + u] = Math.sqrt(2 / n) * (u ? 1 : Math.SQRT1_2) * Math.cos((2 * x + 1) * u * Math.PI / (2 * n)) * Math.sqrt(n / 8);
+});
 
 /** A Huffman table: code length and value by the next 9 bits, longer codes by their first and last code of each length. */
 function huff(counts, vals) {
@@ -107,18 +114,21 @@ function* jpeg(b, side) {
         pos = end;
     }
     if (!F || !scans) throw new Error('JPEG without a picture');
-    const s = Math.min(F.w, F.h), planes = [];
+    const planes = [];
+    let N = 8;                                       // px a block side: the least that still covers what is drawn
+    while (N > 1 && Math.min(F.w, F.h) * N / 16 >= side) N /= 2;
+    const s = Math.min(F.w, F.h) * N / 8, W0 = F.w * N / 8, H0 = F.h * N / 8;
     for (const c of F.c) {
         const q = qt[c.q];
         if (!q) throw new Error('JPEG tables');
-        const w = c.bw * 8, px = new Uint8Array(w * c.bh * 8), t = new Float32Array(64);
+        const w = c.bw * N, px = new Uint8Array(w * c.bh * N), t = new Float32Array(64);
         for (let by = 0; by < c.bh; by++) {
-            for (let bx = 0; bx < c.bw; bx++) block(c.k, (by * c.bw + bx) * 64, q, t, px, by * 8 * w + bx * 8, w);
+            for (let bx = 0; bx < c.bw; bx++) { if (N === 8) block(c.k, (by * c.bw + bx) * 64, q, t, px, by * 8 * w + bx * 8, w); else small(c.k, (by * c.bw + bx) * 64, q, t, px, by * N * w + bx * N, w, N); }
             if ((by & 3) === 3) yield;
         }
         const kx = c.h / F.hm, ky = c.v / F.vm;
-        planes.push(shrink(kx === ky ? px : stretch(px, w, c.bh * 8, kx, ky), kx === ky ? w : Math.round(w * (kx < ky ? ky / kx : 1)), kx === ky ? c.bh * 8 : Math.round(c.bh * 8 * (ky < kx ? kx / ky : 1)),
-            (F.w - s) / 2 * Math.max(kx, ky), (F.h - s) / 2 * Math.max(kx, ky), s * Math.max(kx, ky), side));
+        planes.push(shrink(kx === ky ? px : stretch(px, w, c.bh * N, kx, ky), kx === ky ? w : Math.round(w * (kx < ky ? ky / kx : 1)), kx === ky ? c.bh * N : Math.round(c.bh * N * (ky < kx ? kx / ky : 1)),
+            (W0 - s) / 2 * Math.max(kx, ky), (H0 - s) / 2 * Math.max(kx, ky), s * Math.max(kx, ky), side));
         c.k = null;
         yield;
     }
@@ -138,6 +148,12 @@ function stretch(p, w, h, kx, ky) {
     const fx = kx < ky ? Math.round(ky / kx) : 1, fy = ky < kx ? Math.round(kx / ky) : 1, W = w * fx, out = new Uint8Array(W * h * fy);
     for (let y = 0; y < h * fy; y++) for (let x = 0, r = Math.floor(y / fy) * w; x < W; x++) out[y * W + x] = p[r + Math.floor(x / fx)];
     return out;
+}
+/** One block at n x n px (4, 2, 1), from its n x n lowest frequencies. */
+function small(k, o, q, t, px, at, w, n) {
+    const C = SMALL[n];
+    for (let v = 0; v < n; v++) for (let x = 0; x < n; x++) { let a = 0; for (let u = 0; u < n; u++) a += k[o + v * 8 + u] * q[v * 8 + u] * C[x * n + u]; t[v * n + x] = a; }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 128.5; for (let v = 0; v < n; v++) a += t[v * n + x] * C[y * n + v]; px[at + y * w + x] = a < 0 ? 0 : a > 255 ? 255 : a; }
 }
 /** One block's inverse DCT into the plane. */
 function block(k, o, q, t, px, at, w) {

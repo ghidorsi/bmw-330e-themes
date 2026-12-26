@@ -130,11 +130,17 @@ class Layouts {
 
     _watch() {
         try { fs.mkdirSync(this.dir); } catch (e) { /* there already, or the data folder is read-only */ }
+        // what is in it: making the folder itself, or a look at it, is no change (each reload draws the whole theme again)
+        const list = () => { try { return fs.readdirSync(this.dir).filter((f) => /\.json$/.test(f)).map((f) => f + fs.statSync(path.join(this.dir, f)).mtime.getTime()).join(); } catch (e) { return ''; } };
+        let was = list();
         try {
             fs.watch(this.dir, { persistent: false }, () => {
                 // debounce: an rsync push touches several files in quick succession
                 clearTimeout(this._timer);
                 this._timer = setTimeout(() => {
+                    const is = list();
+                    if (is === was) return;
+                    was = is;
                     this.log.info('layouts/ changed on disk, reloading');
                     this.changeListeners.forEach((cb) => { try { cb(); } catch (e) { this.log.warn('layouts listener: ' + e); } });
                 }, 300);

@@ -78,7 +78,7 @@ const col = (h, w, k, d) => h.pieceColor(w[k] || d);
 
 /** A gauge's value 0..1 (null: no reading) from "signal" "min" "max". */
 function frac(h, w) {
-    const r = w.signal ? h._raw(w.signal) : null, m = range(h, w);
+    const r = w.signal ? h._raw(w.signal === 'totKw' ? 'totKwBar' : w.signal) : null, m = range(h, w);
     return isNum(r) ? clamp((r - m[0]) / (m[1] - m[0]), 0, 1) : null;
 }
 function range(h, w) { return [w.min || 0, w.max === 'rpm' ? h._barMax() : w.max === 'speed' ? (h.setting('units') === 'us' ? 160 * 1.609344 : 240) : w.max]; }
@@ -196,7 +196,7 @@ void paint(vec2 p, inout vec4 o) {
     o = vec4(mix(u_c, vec3(1.0), 0.35 * e), cov(-r) * clamp((0.55 * f * f + 0.6 * e) * u_pow, 0.0, 1.0));
 }`),
     create(w, h) { return { u_geo: [w.center[0] - w.x, w.center[1] - w.y, w.r, w.reach], u_c: rgb(col(h, w, 'color', 'accent')) }; },
-    values(w, h) { const t = h._raw('totKw'), e = h._raw('evKw'), k = Math.max(isNum(t) ? t : 0, isNum(e) ? -e * 2 : 0); return { u_pow: [q(0.55 + 0.45 * Math.sqrt(clamp(k / 160, 0, 1)), 50)] }; },
+    values(w, h) { const t = h._raw('totKwBar'), e = h._raw('evKw'), k = Math.max(isNum(t) ? t : 0, isNum(e) ? -e * 2 : 0); return { u_pow: [q(0.55 + 0.45 * Math.sqrt(clamp(k / 160, 0, 1)), 50)] }; },
 };
 
 P.p_blade = {

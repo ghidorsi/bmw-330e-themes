@@ -25,20 +25,23 @@ const fs = require('fs'), path = require('path');
 const lang = require('./lang');
 
 const SME = 0x07;
+// one question at a time goes to the car: one that hangs (the transport busy, "response pending") must not make every other
+// reading go stale, so each ends after this long whatever happens
+const QUICK = { maxRetries: 3, callTimeoutMs: 1500, pendingTimeoutMs: 1500, hardTimeoutMs: 2000 };
 const VOLTS = [
-    { ecu: SME, did: 'DDB4', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 600 },
-    { ecu: SME, did: 'DD68', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 800 },
-    { ecu: SME, did: 'DD66', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 800 },
-    { ecu: SME, did: 'DDEF', bytes: 2, factor: 1, min: 150, max: 500, timeoutMs: 800 },
-    { ecu: SME, did: 'E54D', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 600 },
+    { ecu: SME, did: 'DDB4', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 600, diagOpts: QUICK },
+    { ecu: SME, did: 'DD68', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 800, diagOpts: QUICK },
+    { ecu: SME, did: 'DD66', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 800, diagOpts: QUICK },
+    { ecu: SME, did: 'DDEF', bytes: 2, factor: 1, min: 150, max: 500, timeoutMs: 800, diagOpts: QUICK },
+    { ecu: SME, did: 'E54D', bytes: 2, factor: 0.01, min: 150, max: 500, timeoutMs: 600, diagOpts: QUICK },
 ];
-const AMPS = { ecu: SME, did: 'DD69', bytes: 4, factor: 0.01, signed: true, min: -800, max: 800, timeoutMs: 600 };
+const AMPS = { ecu: SME, did: 'DD69', bytes: 4, factor: 0.01, signed: true, min: -800, max: 800, timeoutMs: 600, diagOpts: QUICK };
 // accelerator pedal, % (SAE J1979): 5A relative position, 49 position D; as OBD, then as UDS F4xx
-const PEDAL = ['5A', '49'].map((obd) => ({ obd, bytes: 1, factor: 100 / 255, min: 0, max: 100, timeoutMs: 300 }))
-    .concat(['F45A', 'F449'].map((did) => ({ did, bytes: 1, factor: 100 / 255, min: 0, max: 100, timeoutMs: 300 })));
+const PEDAL = ['5A', '49'].map((obd) => ({ obd, bytes: 1, factor: 100 / 255, min: 0, max: 100, timeoutMs: 300, diagOpts: QUICK }))
+    .concat(['F45A', 'F449'].map((did) => ({ did, bytes: 1, factor: 100 / 255, min: 0, max: 100, timeoutMs: 300, diagOpts: QUICK })));
 const PEDAL_MIN = 70, PEDAL_NEAR = 1.2, PEDAL_STALE_MS = 1500;    // the click: this far down, and this close to the highest seen
 const LEARN_MS = 600, LEARN_MAX = 2, SAVE_MS = 5000;              // full power: held this long; at most this many times BMW's figure
-const ASK_MS = 400, RETRY_MS = 2000, NEVER_MS = 60000, EARLY_MS = 10000, EARLY_FOR_MS = 300000, STALE_MS = 6000, VOLTS_MS = 8000;
+const ASK_MS = 400, RETRY_MS = 2000, NEVER_MS = 60000, AGAIN_MS = 1000, EARLY_MS = 10000, EARLY_FOR_MS = 300000, STALE_MS = 15000, VOLTS_MS = 8000;
 // what the battery gives besides the motor (air conditioning, heater, the 12 V side), kW: learned while the car stands
 const AUX_START = 0.5, AUX_MAX = 9, STILL_KMH = 1;
 const CHARGE_AFTER_MS = 3000, CHARGE_GONE_MS = 10000;
@@ -135,6 +138,7 @@ class Ev {
     async readPedal(rd) {
         this.pedalAsk = Date.now();
         const v = this.pedalKnown ? await rd.read(PEDAL[rd.pick.pedal || 0]) : await rd.value('pedal', PEDAL);
+        if (this.hud.health) this.hud.health.read('pedal', isNum(v), ((rd.raws || {})[rd.key ? rd.key(PEDAL[rd.pick.pedal || 0]) : ''] || {}).why);
         if (!isNum(v)) { if (++this.pedalMiss === 4) this.hud.log.info('pedal position: no answer; eBOOST stays off'); return; }
         if (!this.pedalKnown) this.hud.log.info('pedal position: ' + v.toFixed(0) + ' %');
         this.pedalKnown = true; this.pedalMiss = 0;
@@ -156,7 +160,7 @@ class Ev {
 
     /** A theme of its own for charging ("inCharge") needs the battery's power too: it is how the cable is noticed. */
     _wanted() { return this.need || [this.hud].concat(this.hud.followers || []).some((h) => { const v = h.setting('byMode') === true && h.setting('inCharge'); return !!(v && v !== 'same'); }); }
-    due(now) { return !this.none && this._wanted() && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? RETRY_MS : now - this.born < EARLY_FOR_MS ? EARLY_MS : NEVER_MS) : ASK_MS); }
+    due(now) { return !this.none && this._wanted() && now - this.ask >= (this.miss >= 4 ? (this.kwAt ? AGAIN_MS : now - this.born < EARLY_FOR_MS ? EARLY_MS : NEVER_MS) : ASK_MS); }
     /** One reading over the kit's read-only link (rd: a DidReader). */
     async read(rd) {
         this.ask = Date.now();
@@ -170,11 +174,14 @@ class Ev {
         }
         const a = isNum(v) ? await rd.read(AMPS) : null;
         if (!isNum(v) || !isNum(a)) {
-            if (++this.miss === 4) this.hud.log.info('battery power: no answer from the battery unit (SME 0x07); asked again every ' + (known ? '2 s' : 'so often'));
+            const r = rd.raws && rd.key ? rd.raws[rd.key(isNum(v) ? AMPS : VOLTS[rd.pick.hvVolts || 0])] : null;
+            if (this.hud.health) this.hud.health.read('power', false, r && r.why);
+            if (++this.miss === 4) this.hud.log.info('battery power: no answer from the battery unit (SME 0x07' + (r && r.why ? ', ' + r.why : '') + '); asked again every ' + (known ? '1 s' : 'so often'));
             return;
         }
         if (this.miss >= 4 || this.kw === null) this.hud.log.info('battery power: ' + v.toFixed(1) + ' V, ' + a.toFixed(1) + ' A');
         this.miss = 0;
+        if (this.hud.health) this.hud.health.read('power', true);
         this.feed(-v * a / 1000);
     }
 
@@ -206,7 +213,9 @@ class Ev {
     _motorOf(kw, dt) {
         if (this._demo()) return kw;
         const sp = this.hud.car.data().speed;
-        if (isNum(sp) && sp > STILL_KMH) return kw - this.aux > 0 || kw < 0 ? kw - this.aux : 0;
+        // (the heater or the compressor may have stopped since: with the engine off at most half of the reading is taken off, so
+        // the bar doesn't fall to nothing while the car drives on the battery)
+        if (isNum(sp) && sp > STILL_KMH) return kw < 0 ? kw - this.aux : this._engineOn() ? Math.max(0, kw - this.aux) : kw - Math.min(this.aux, kw / 2);
         if (kw <= 0) return kw;
         if (!this._engineOn() && kw <= AUX_MAX) this.aux += (kw - this.aux) * (1 - Math.exp(-dt / 2000));
         return kw > AUX_MAX ? kw - this.aux : 0;                        // pulling away before the speed shows
@@ -243,8 +252,11 @@ class Ev {
         if (name === 'iceKw') return ice();
         if (name === 'iceKwPct') { const v = ice(); return isNum(v) ? v / this.c.engineKw * 100 : null; }
         if (name === 'totKwPct') { const v = this.raw('totKw'); return isNum(v) ? v / this.c.totalKw * 100 : null; }
+        if (name === 'totKwPctBar') { const v = this.raw('totKwBar'); return isNum(v) ? v / this.c.totalKw * 100 : null; }
         if (name === 'totKw') { const v = ice(); if (this.none) return v; return isNum(v) && isNum(ev) ? v + Math.max(0, ev) : null; }   // half of it is no total
-        if (name === 'powAngle') { const t = this.raw('totKw'); return isNum(t) ? angle(this.none ? 0 : ev || 0, t, this.c, this.boost) : null; }
+        // the power gauges' bars and needles: the engine's part alone while the battery's reading is missing (they don't vanish)
+        if (name === 'totKwBar') { const t = this.raw('totKw'); return isNum(t) ? t : this.kwAt || this._demo() ? ice() : null; }
+        if (name === 'powAngle') { const t = this.raw('totKwBar'); return isNum(t) ? angle(this.none ? 0 : ev || 0, t, this.c, this.boost) : null; }
         if (name === 'evEnd') return this.none ? ZERO : ZERO + (FULL - ZERO) * this.c.motorKw / this.c.totalKw;
         return null;
     }
@@ -353,4 +365,5 @@ Ev.angle = angle;
 Ev.BOOST = BOOST;
 Ev.DEF = DEF;
 Ev.CARS = CARS;
+Ev.QUICK = QUICK;
 module.exports = Ev;

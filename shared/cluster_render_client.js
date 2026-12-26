@@ -388,6 +388,10 @@ class ClusterRender extends EventEmitter {
         if (!this.sock.write(m)) this.blocked = true;
     }
 
+    /* Between cork() and uncork() what is sent is kept, then goes in one write (a system call each otherwise). */
+    cork() { if (this.sock && this.connected) this.sock.cork(); }
+    uncork() { if (this.sock) this.sock.uncork(); }
+
     /* Writes frames while the socket takes them: image changes first, then
      * the newest video frame of each layer. */
     _pump() {

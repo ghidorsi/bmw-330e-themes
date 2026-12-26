@@ -23,7 +23,7 @@ function loadFont(name) {
     if (!metrics || !metrics.glyphs || !metrics.alpha) throw new Error('font "' + name + '" is missing from hud/fonts');
     const alpha = Buffer.from(metrics.alpha, 'base64');
     if (alpha.length !== metrics.width * metrics.height) throw new Error('font "' + name + '": atlas size does not match');
-    const font = { width: metrics.width, alpha, metrics: { size: metrics.size, cellHeight: metrics.cellHeight, baseline: metrics.baseline, glyphs: metrics.glyphs } };
+    const font = { width: metrics.width, alpha, view: new Uint8Array(alpha.buffer, alpha.byteOffset, alpha.length), metrics: { size: metrics.size, cellHeight: metrics.cellHeight, baseline: metrics.baseline, glyphs: metrics.glyphs } };
     loadedFonts.set(name, font);
     return font;
 }
@@ -52,7 +52,7 @@ function measure(text, fontName, spacing) {
 function mask(boxW, boxH, text, opts) {
     const font = loadFont(opts.font);
     const spacing = opts.spacing || 0;
-    const out = Buffer.alloc(boxW * boxH, 0);
+    const out = Buffer.alloc(boxW * boxH, 0), dst = new Uint8Array(out.buffer, out.byteOffset, out.length), src = font.view;
     const width = measure(text, opts.font, spacing);
     let pen = (opts.x || 0) + (opts.align === 'right' ? boxW - width : opts.align === 'center' ? Math.round((boxW - width) / 2) : 0);
     const offY = opts.offsetY || 0;
@@ -67,8 +67,8 @@ function mask(boxW, boxH, text, opts) {
             for (let x = 0; x < g.w; x++) {
                 const dx = x0 + x;
                 if (dx < 0 || dx >= boxW) continue;
-                const a = font.alpha[srcRow + x];
-                if (a > out[dstRow + dx]) out[dstRow + dx] = a; // overlapping cells: keep the stronger ink
+                const a = src[srcRow + x];
+                if (a > dst[dstRow + dx]) dst[dstRow + dx] = a; // overlapping cells: keep the stronger ink
             }
         }
         pen += g.advance + spacing;
@@ -107,9 +107,22 @@ function drawText(boxW, boxH, text, opts) {
     return tint(mask(boxW, boxH, text, opts), boxW, boxH, opts);
 }
 
+/** One colour, no glow: a table and 32-bit writes. */
+const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+function flat(m, color) {
+    const n = m.length, out = Buffer.from(new ArrayBuffer(n * 4)), o32 = new Uint32Array(out.buffer), src = new Uint8Array(m.buffer, m.byteOffset, n);
+    const ca = color[3] === undefined ? 1 : color[3] / 255, base = LE ? (color[0] | (color[1] << 8) | (color[2] << 16)) >>> 0 : ((color[0] << 24) | (color[1] << 16) | (color[2] << 8)) >>> 0;
+    for (let i = 0; i < n; i++) {
+        const a = src[i];
+        if (a) o32[i] = LE ? (base | (Math.round(a * ca) << 24)) >>> 0 : (base | Math.round(a * ca)) >>> 0;
+    }
+    return out;
+}
+
 /** Colour a coverage mask (plus optional glow) into straight RGBA. opts: color, color2 (bottom, for a gradient), glow, font. */
 function tint(m, boxW, boxH, opts) {
     const color = opts.color || [255, 255, 255, 255];
+    if (!(opts.glow > 0) && !opts.color2) return flat(m, color);
     let halo = null;
     const glow = opts.glow || 0;
     if (glow > 0) {
